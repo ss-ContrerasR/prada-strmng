@@ -4,21 +4,14 @@ import { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
-  SearchIcon,
   SettingsIcon,
   UserIcon,
   KeyIcon,
   ChartIcon,
   ShieldIcon,
   PlusIcon,
-  TrashIcon,
-  MailIcon,
-  PhoneIcon,
   PanelIcon,
-  EyeIcon,
-  XIcon
 } from "@/components/icons";
 import { motion } from "framer-motion";
 import { ResellersSection } from "@/components/ResellersSection";
