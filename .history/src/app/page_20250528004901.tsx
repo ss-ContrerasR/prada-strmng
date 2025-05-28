@@ -7,27 +7,28 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Check, X, ArrowRight, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import MaxWidthWrapper from '@/components/MaxWidthWrapper';
 import Image from 'next/image';
+import Navbar from '@/components/Navbar';
 
 export default function PricingPage() {
   return (
     <div className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      
+      <Navbar />
       {/* HERO */}
-      <MaxWidthWrapper className='relative py-32 px-4 overflow-hidden flex flex-col items-center justify-center text-center'>
-        <div className='mx-auto mb-4 flex max-w-fit items-center justify-center space-x-2 overflow-hidden rounded-full border border-gray-200 bg-white px-7 py-2 shadow-md backdrop-blur transition-all hover:border-gray-300 hover:bg-white/50'>
-          <p className='text-sm font-semibold text-gray-700'>
+      <MaxWidthWrapper className='relative py-20 px-4 sm:py-28 flex flex-col items-center justify-center text-center'>
+        <div className='mx-auto mb-4 flex max-w-fit items-center justify-center space-x-2 overflow-hidden rounded-full border border-gray-200 bg-white px-5 py-1.5 shadow-md backdrop-blur transition-all hover:border-gray-300 hover:bg-white/50'>
+          <p className='text-xs sm:text-sm font-semibold text-gray-700'>
             Netflix y Disney
           </p>
         </div>
-        <h1 className='max-w-4xl text-5xl font-bold md:text-6xl lg:text-7xl'>
+        <h1 className='max-w-4xl text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight'>
           Adquiere Cuentas de <span className='text-red-600'>Netflix</span> & <span className='text-blue-600'>Disney</span> al Mejor Precio.
         </h1>
-        <p className='mt-5 max-w-prose text-gray-400 sm:text-lg'>
+        <p className='mt-4 max-w-prose text-gray-400 text-sm sm:text-base md:text-lg'>
           Sitio web para adquirir cuentas de entretenimiento como Netflix,
           Disney, Amazon, HBO y mucho más.
         </p>
         <Link
-          className={buttonVariants({ size: 'lg', className: 'mt-5' })}
+          className={buttonVariants({ size: 'lg', className: 'mt-6' })}
           href='/dashboard'
           target='_blank'
         >
@@ -36,14 +37,14 @@ export default function PricingPage() {
       </MaxWidthWrapper>
 
       {/* PLANES Y PRECIOS */}
-      <section id='pricing' className="px-4 py-20 bg-gray-100 dark:bg-gray-900">
-        <div className="max-w-6xl mx-auto text-center mb-16">
-          <h2 className="text-4xl font-bold mb-4">Planes y Precios</h2>
-          <p className="text-gray-600 dark:text-gray-400 text-lg">
+      <section id='pricing' className="px-4 py-16 sm:py-20 bg-gray-100 dark:bg-gray-900">
+        <div className="max-w-6xl mx-auto text-center mb-12 sm:mb-16 px-2">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-3">Planes y Precios</h2>
+          <p className="text-gray-600 dark:text-gray-400 text-base sm:text-lg">
             Elige el plan que se ajuste a tus necesidades.
           </p>
         </div>
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8 max-w-6xl mx-auto px-2">
           {[
             {
               title: 'Starter',
@@ -79,20 +80,20 @@ export default function PricingPage() {
               btn: { text: 'Contactar ventas', className: 'w-full' },
             },
           ].map((plan) => (
-            <motion.div whileHover={{ y: -5 }} key={plan.title}>
-              <div className={`border rounded-xl p-6 flex flex-col h-full transition-colors ${plan.variant}`}>
-                <h3 className="text-2xl font-bold mb-4">{plan.title}</h3>
-                <div className="flex items-baseline gap-2 mb-6">
-                  <span className="text-4xl font-bold">{plan.price}</span>
-                  <span className="text-gray-500 dark:text-gray-400">/mes</span>
+            <motion.div whileHover={{ y: -5 }} key={plan.title} className="flex">
+              <div className={`border rounded-xl p-6 flex flex-col h-full transition-colors w-full ${plan.variant}`}>
+                <h3 className="text-xl sm:text-2xl font-bold mb-3">{plan.title}</h3>
+                <div className="flex items-baseline gap-2 mb-5">
+                  <span className="text-3xl sm:text-4xl font-bold">{plan.price}</span>
+                  <span className="text-gray-500 dark:text-gray-400 text-sm sm:text-base">/mes</span>
                 </div>
-                <ul className="flex-1 space-y-3 mb-6">
+                <ul className="flex-1 space-y-2 sm:space-y-3 mb-5 text-sm sm:text-base">
                   {plan.features.map((f) => (
                     <li key={f.label} className="flex items-center gap-2">
                       {f.ok ? (
-                        <Check className="h-5 w-5 text-green-500" />
+                        <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
                       ) : (
-                        <X className="h-5 w-5 text-red-500" />
+                        <X className="h-4 w-4 sm:h-5 sm:w-5 text-red-500" />
                       )}
                       <span>{f.label}</span>
                     </li>
@@ -127,34 +128,54 @@ export default function PricingPage() {
       </section>
 
       {/* CONTACTO */}
-      <section id="contacto" className="px-4 py-20 bg-gray-100 dark:bg-gray-900">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">¿Tienes preguntas?</h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-8">
+      <section id="contacto" className="px-4 py-16 sm:py-20 bg-gray-100 dark:bg-gray-900">
+        <div className="max-w-3xl mx-auto text-center px-2">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-5">¿Tienes preguntas?</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6 text-base sm:text-lg">
             Escríbeme directamente y te ayudaré lo antes posible.
           </p>
-          <form className="space-y-6">
-            <input type="text" placeholder="Tu nombre" className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700" />
-            <input type="email" placeholder="Tu correo" className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700" />
-            <textarea placeholder="Tu mensaje" className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700" rows={4}></textarea>
-            <Button className="w-full">Enviar</Button>
+          <form className="space-y-5 sm:space-y-6">
+            <input
+              type="text"
+              placeholder="Tu nombre"
+              className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 text-sm sm:text-base"
+            />
+            <input
+              type="email"
+              placeholder="Tu correo"
+              className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 text-sm sm:text-base"
+            />
+            <textarea
+              placeholder="Tu mensaje"
+              className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 text-sm sm:text-base"
+              rows={4}
+            />
+            <Button className="w-full text-base sm:text-lg">Enviar</Button>
           </form>
         </div>
       </section>
 
       {/* REDES SOCIALES */}
-      <section className="py-10 bg-white dark:bg-gray-950 text-center">
-        <h3 className="text-xl font-semibold mb-4">Sígueme en redes sociales</h3>
-        <div className="flex justify-center space-x-6 text-gray-600 dark:text-gray-300">
-          <Link href="mailto:tuemail@correo.com" target="_blank"><Mail className="h-6 w-6 hover:text-red-500" /></Link>
-          <Link href="https://instagram.com/tucuenta" target="_blank"><Instagram className="h-6 w-6 hover:text-pink-500" /></Link>
-          <Link href="https://facebook.com/tucuenta" target="_blank"><Facebook className="h-6 w-6 hover:text-blue-600" /></Link>
-          <Link href="https://twitter.com/tucuenta" target="_blank"><Twitter className="h-6 w-6 hover:text-sky-400" /></Link>
+      <section className="py-8 sm:py-10 bg-white dark:bg-gray-950 text-center px-2">
+        <h3 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Sígueme en redes sociales</h3>
+        <div className="flex justify-center space-x-4 sm:space-x-6 text-gray-600 dark:text-gray-300">
+          <Link href="mailto:tuemail@correo.com" target="_blank" aria-label="Enviar correo">
+            <Mail className="h-5 w-5 sm:h-6 sm:w-6 hover:text-red-500 transition-colors" />
+          </Link>
+          <Link href="https://instagram.com/tucuenta" target="_blank" aria-label="Instagram">
+            <Instagram className="h-5 w-5 sm:h-6 sm:w-6 hover:text-pink-500 transition-colors" />
+          </Link>
+          <Link href="https://facebook.com/tucuenta" target="_blank" aria-label="Facebook">
+            <Facebook className="h-5 w-5 sm:h-6 sm:w-6 hover:text-blue-600 transition-colors" />
+          </Link>
+          <Link href="https://twitter.com/tucuenta" target="_blank" aria-label="Twitter">
+            <Twitter className="h-5 w-5 sm:h-6 sm:w-6 hover:text-sky-400 transition-colors" />
+          </Link>
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="py-10 text-center text-sm text-gray-500 dark:text-gray-400 border-t dark:border-gray-800">
+      <footer className="py-6 sm:py-10 text-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 border-t dark:border-gray-800">
         © {new Date().getFullYear()} Marca. Todos los derechos reservados.
       </footer>
     </div>

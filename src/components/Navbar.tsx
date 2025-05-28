@@ -25,6 +25,9 @@ export default function Navbar() {
     setTheme(currentTheme === 'dark' ? 'light' : 'dark');
   };
 
+  // const { isAuthenticated, user } = useKindeAuth();
+
+
   return (
     <nav className="sticky top-0 z-50 w-full backdrop-blur-lg bg-white/75 dark:bg-gray-900/75 border-b border-gray-200 dark:border-gray-700">
       <MaxWidthWrapper>
@@ -40,7 +43,12 @@ export default function Navbar() {
             >
               Planes
             </Link>
-
+            <Link
+              href="/auth/login"
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            >
+              Iniciar Sesión
+            </Link>
             <button
               aria-label="Cambiar tema"
               onClick={toggleTheme}

@@ -1,606 +1,189 @@
-'use client'
+'use client';
 
-import { useState } from "react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { SearchIcon, SettingsIcon, UserIcon, KeyIcon, PlusIcon, TrashIcon, MailIcon, PhoneIcon, PanelIcon, EyeIcon, XIcon } from "@/components/icons"
-import { motion } from "framer-motion"
-import { ResellersSection } from "@/components/ResellersSection";
-import { CircleUserRound, LayoutPanelLeft, LogOut } from "lucide-react";
+import React from 'react';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Check, X, ArrowRight, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
+import MaxWidthWrapper from '@/components/MaxWidthWrapper';
+import Image from 'next/image';
+// import Navbar from '@/components/Navbar';
+import { ThemeProvider } from 'next-themes';
+import PricingNavbar from '@/components/PricingNavbar';
 
-const StatCard = ({ title, value, icon }: { title: string; value: string; icon: React.ReactNode }) => (
-  <motion.div whileHover={{ scale: 1.02 }}>
-    <Card className="bg-gradient-to-br from-white/80 to-white/20 backdrop-blur-sm border border-slate-200/30 shadow-xl hover:shadow-2xl transition-all">
-      <CardHeader className="flex flex-row items-center justify-between pb-3 space-y-0">
-        <CardTitle className="text-sm font-medium text-slate-600">{title}</CardTitle>
-        {icon}
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-purple-600 bg-clip-text text-transparent">
-          {value}
-        </div>
-      </CardContent>
-    </Card>
-  </motion.div>
-)
-
-const platformContent = {
-  Netflix: {
-    asunto: [
-      "Codigo de viaje: Tu código de acceso temporal, acceso temporal",
-      "Actualizar Hogar: Importante: Cómo actualizar tu Hogar con Netflix...",
-      "Restablecimiento de contraseña: Completa tu solicitud...",
-      "Codigo de inicio de sesión: Ingresa este código para iniciar sesión",
-      "Solicitud de inicio TV: Nueva solicitud de inicio de sesión"
-    ],
-    cuerpo: [
-      "Codigo de viaje: Tu código de acceso temporal de Netflix",
-      "Actualizar Hogar: Instrucciones para cambiar tu hogar Netflix",
-      "Restablecimiento de contraseña: Detalles de tu solicitud",
-      "Codigo de inicio de sesión: Usa este código para acceder",
-      "Solicitud de inicio TV: Detalles de la solicitud"
-    ]
-  },
-  'Disney+': {
-    asunto: [
-      "Codigo de acceso temporal: Verifica tu correo con este código válido por 15 minutos"
-    ],
-    cuerpo: [
-      "Codigo de acceso temporal: Tu código de acceso único para Disney+, válido por 15 minutos"
-    ]
-  }
-};
-
-const UserManagementSection = () => {
-  const [users] = useState([
-    {
-      id: 1,
-      name: "Ana Pérez",
-      telegram: "@ana_telegram",
-      phone: "+1234567890",
-      emails: ["ana@empresa.com", "ana.personal@mail.com"]
-    }
-  ])
-
+export default function PricingPage() {
   return (
-    <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow">
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-              <UserIcon className="h-7 w-7 text-purple-600" />
-              Gestión de Usuarios
-            </CardTitle>
-            <CardDescription className="text-slate-500 pl-10">
-              Administra y organiza los usuarios del sistema
-            </CardDescription>
-          </div>
+ <ThemeProvider attribute="class" defaultTheme="light">
+      <div className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+        <PricingNavbar />
+      {/* HERO */}
+      <MaxWidthWrapper className='relative py-20 px-4 sm:py-28 flex flex-col items-center justify-center text-center'>
+        <div className='mx-auto mb-4 flex max-w-fit items-center justify-center space-x-2 overflow-hidden rounded-full border border-gray-200 bg-white px-5 py-1.5 shadow-md backdrop-blur transition-all hover:border-gray-300 hover:bg-white/50'>
+          <p className='text-xs sm:text-sm font-semibold text-gray-700'>
+            Netflix y Disney
+          </p>
         </div>
-      </CardHeader>
+        <h1 className='max-w-4xl text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight'>
+          Adquiere Cuentas de <span className='text-red-600'>Netflix</span> & <span className='text-blue-600'>Disney</span> al Mejor Precio.
+        </h1>
+        <p className='mt-4 max-w-prose text-gray-400 text-sm sm:text-base md:text-lg'>
+          Sitio web para adquirir cuentas de entretenimiento como Netflix,
+          Disney, Amazon, HBO y mucho más.
+        </p>
+        <Link
+          className={buttonVariants({ size: 'lg', className: 'mt-6' })}
+          href='/dashboard'
+          target='_blank'
+        >
+          Empecemos <ArrowRight className='ml-2 h-5 w-5' />
+        </Link>
+      </MaxWidthWrapper>
 
-      <CardContent className="space-y-8">
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="lg:col-span-2">
-              <Input
-                placeholder="Nombre completo"
-                className="h-11 text-base focus:ring-2 focus:ring-purple-500/30"
-              />
-            </div>
-            <Input
-              placeholder="ID Telegram"
-              className="h-11 text-base focus:ring-2 focus:ring-purple-500/30"
-            />
-            <Input
-              placeholder="Número telefónico"
-              type="tel"
-              className="h-11 text-base focus:ring-2 focus:ring-purple-500/30"
-            />
-            <div className="lg:col-span-3">
-              <Input
-                placeholder="Correos (separados por espacios)"
-                className="h-11 text-base focus:ring-2 focus:ring-purple-500/30"
-              />
-            </div>
-            <Button className="h-11 bg-purple-600 hover:bg-purple-700 text-white text-base lg:col-span-2">
-              <PlusIcon className="mr-2 h-5 w-5" />
-              Agregar Usuario
-            </Button>
-          </div>
+      {/* PLANES Y PRECIOS */}
+      <section id='pricing' className="px-4 py-16 sm:py-20 bg-gray-100 dark:bg-gray-900">
+        <div className="max-w-6xl mx-auto text-center mb-12 sm:mb-16 px-2">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-3">Planes y Precios</h2>
+          <p className="text-gray-600 dark:text-gray-400 text-base sm:text-lg">
+            Elige el plan que se ajuste a tus necesidades.
+          </p>
         </div>
-
-        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
-          <div className="relative flex-1 w-full group">
-            <SearchIcon className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-purple-500 transition-colors" />
-            <Input
-              placeholder="Buscar por correo o nombre..."
-              className="pl-10 border-slate-300 bg-white shadow-sm h-11 text-base focus:ring-2 focus:ring-purple-500/30 w-full"
-            />
-          </div>
-          <Button variant="outline" className="h-11 text-slate-600">
-            <PanelIcon className="mr-2 h-5 w-5" />
-            Ver Paneles
-          </Button>
-        </div>
-
-        <div className="space-y-5">
-          {users.map((user) => (
-            <motion.div
-              key={user.id}
-              whileHover={{ scale: 1.005 }}
-              className="group p-5 bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200/40 shadow-sm hover:border-purple-200/60 transition-all"
-            >
-              <div className="flex flex-col md:flex-row md:items-start gap-5">
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-lg font-semibold text-slate-800">{user.name}</p>
-                    <div className="flex items-center gap-2 text-slate-500">
-                      <UserIcon className="h-4 w-4" />
-                      <span className="text-sm">{user.telegram}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <PhoneIcon className="h-5 w-5 text-slate-500 flex-shrink-0" />
-                    <span className="text-slate-700 font-medium">{user.phone}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <MailIcon className="h-5 w-5 text-slate-500 flex-shrink-0" />
-                    <span className="text-slate-700 font-medium">
-                      {user.emails.length} {user.emails.length === 1 ? 'correo' : 'correos'}
-                    </span>
-                  </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8 max-w-6xl mx-auto px-2">
+          {[
+            {
+              title: 'Starter',
+              price: '$49',
+              features: [
+                { ok: true, label: '50 perfiles' },
+                { ok: true, label: 'Soporte básico' },
+                { ok: false, label: 'Panel avanzado' },
+              ],
+              variant: 'border-gray-800 bg-gray-100 dark:bg-gray-900 dark:border-gray-700',
+              btn: { text: 'Seleccionar', className: 'w-full' },
+            },
+            {
+              title: 'Professional',
+              price: '$129',
+              features: [
+                { ok: true, label: '200 perfiles' },
+                { ok: true, label: 'Soporte prioritario' },
+                { ok: true, label: 'Analíticas avanzadas' },
+              ],
+              variant: 'border-purple-800 bg-purple-100 dark:bg-gradient-to-b dark:from-purple-900 dark:to-gray-900 dark:border-purple-800/50',
+              btn: { text: 'Comenzar ahora', className: 'w-full text-white bg-purple-600 hover:bg-purple-500 dark:bg-purple-600' },
+            },
+            {
+              title: 'Enterprise',
+              price: '$299',
+              features: [
+                { ok: true, label: 'Perfiles ilimitados' },
+                { ok: true, label: 'Soporte 24/7' },
+                { ok: true, label: 'Gestión empresarial' },
+              ],
+              variant: 'border-gray-800 bg-gray-100 dark:bg-gray-900 dark:border-gray-700',
+              btn: { text: 'Contactar ventas', className: 'w-full' },
+            },
+          ].map((plan) => (
+            <motion.div whileHover={{ y: -5 }} key={plan.title} className="flex">
+              <div className={`border rounded-xl p-6 flex flex-col h-full transition-colors w-full ${plan.variant}`}>
+                <h3 className="text-xl sm:text-2xl font-bold mb-3">{plan.title}</h3>
+                <div className="flex items-baseline gap-2 mb-5">
+                  <span className="text-3xl sm:text-4xl font-bold">{plan.price}</span>
+                  <span className="text-gray-500 dark:text-gray-400 text-sm sm:text-base">/mes</span>
                 </div>
-
-                <div className="flex flex-wrap gap-2 min-w-[240px]">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-slate-700 hover:bg-slate-50/80"
-                    title="Mostrar detalles"
-                  >
-                    <EyeIcon className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-green-600 hover:bg-green-50/80"
-                    title="Agregar correos"
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-purple-600 hover:bg-purple-50/80"
-                    title="Gestionar panel"
-                  >
-                    <PanelIcon className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-blue-600 hover:bg-blue-50/80"
-                    title="Actualizar datos"
-                  >
-                    <PhoneIcon className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-600 hover:bg-red-50/80"
-                    title="Eliminar usuario"
-                  >
-                    <TrashIcon className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-4 border-t border-slate-100">
-                <div className="flex flex-wrap gap-2">
-                  {user.emails.map((email) => (
-                    <div
-                      key={email}
-                      className="pl-2.5 pr-1.5 py-1 bg-slate-100/80 hover:bg-slate-200/50 rounded-full flex items-center gap-1.5 transition-colors"
-                    >
-                      <span className="text-sm text-slate-600">{email}</span>
-                      <button
-                        className="text-slate-400 hover:text-red-500 p-1 rounded-full"
-                        title="Eliminar correo"
-                      >
-                        <XIcon className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                <ul className="flex-1 space-y-2 sm:space-y-3 mb-5 text-sm sm:text-base">
+                  {plan.features.map((f) => (
+                    <li key={f.label} className="flex items-center gap-2">
+                      {f.ok ? (
+                        <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
+                      ) : (
+                        <X className="h-4 w-4 sm:h-5 sm:w-5 text-red-500" />
+                      )}
+                      <span>{f.label}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
+                <button className={buttonVariants({ className: plan.btn.className })}>
+                  {plan.btn.text}
+                </button>
               </div>
             </motion.div>
           ))}
         </div>
-      </CardContent>
-    </Card>
-  )
-}
+      </section>
 
-const ProfileTable = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
-  const [searchTerm, setSearchTerm] = useState('');
-
-  const sampleData = [
-    { email: 'admin@netflix.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
-    { email: 'ventas@netflix.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
-    { email: 'soporte@disney.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
-    { email: 'marketing@netflix.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
-    { email: 'dev@disney.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
-  ];
-
-  const filteredData = sampleData.filter(item =>
-    item.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
-
-  return (
-    <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-          <UserIcon className="h-7 w-7 text-purple-600" />
-          Perfiles Asociados
-        </CardTitle>
-      </CardHeader>
-      
-      <CardContent className="space-y-6">
-        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
-          <div className="relative flex-1 w-full group">
-            <SearchIcon className="absolute left-3 top-3.5 h-6 w-6 text-slate-400 group-focus-within:text-purple-500 transition-colors" />
-            <Input
-              placeholder="Buscar..."
-              className="pl-12 border-slate-300 bg-white shadow-sm h-12 text-base focus:ring-2 focus:ring-purple-500/30 w-full"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-slate-600">Mostrar:</span>
-            <select 
-              className="h-12 px-4 rounded-lg border border-slate-300 bg-white"
-              value={itemsPerPage}
-              onChange={(e) => setItemsPerPage(Number(e.target.value))}
-            >
-              {[5, 10, 15, 20].map(size => (
-                <option key={size} value={size}>{size} registros</option>
-              ))}
-            </select>
-          </div>
+      {/* VISTA PREVIA DEL PANEL */}
+      <section id="preview" className="px-4 py-20 bg-white dark:bg-gray-950">
+        <div className="max-w-6xl mx-auto text-center mb-12">
+          <h2 className="text-4xl font-bold mb-4">¿Quieres trabajar con nosotros?</h2>
+          <p className="text-gray-600 dark:text-gray-400 text-lg">
+            Así lucirá tu espacio de usuario cuando adquieras nuestro panel para administrar cuentas.
+          </p>
         </div>
-
-        <div className="rounded-lg border border-slate-200/40 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-slate-50/80">
-              <tr>
-                <th className="px-6 py-4 text-left text-slate-600 font-semibold">Correo Electrónico</th>
-                <th className="px-6 py-4 text-left text-slate-600 font-semibold">Perfiles Asociados</th>
-                {/* <th className="px-6 py-4 text-left text-slate-600 font-semibold">Acciones</th> */}
-              </tr>
-            </thead>
-            <tbody>
-              {currentItems.map((item, index) => (
-                <motion.tr 
-                  key={index}
-                  whileHover={{ backgroundColor: '#f8fafc' }}
-                  className="border-t border-slate-100/60"
-                >
-                  <td className="px-6 py-4 font-medium text-slate-700">{item.email}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex flex-wrap gap-2">
-                      {item.perfiles.map((perfil, i) => (
-                        <span 
-                          key={i}
-                          className="px-3 py-1 bg-purple-100/80 text-purple-700 rounded-full text-sm"
-                        >
-                          {perfil}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  {/* <td className="px-6 py-4">
-                    <Button variant="ghost" size="sm" className="text-purple-600 hover:bg-purple-50/80">
-                      <LinkIcon className="h-5 w-5 mr-2" />
-                      Asociar Perfiles
-                    </Button>
-                  </td> */}
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex justify-between items-center">
-          <span className="text-slate-600">
-            Mostrando {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filteredData.length)} de {filteredData.length}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(currentPage - 1)}
-            >
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              disabled={indexOfLastItem >= filteredData.length}
-              onClick={() => setCurrentPage(currentPage + 1)}
-            >
-              Siguiente
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-// const ProfileAssociationSection = () => {
-//   const [selectedProfiles, setSelectedProfiles] = useState<string[]>([]);
-  
-//   const availableProfiles = [
-//     'Administrador',
-//     'Ventas',
-//     'Soporte Técnico',
-//     'Marketing',
-//     'Desarrollador'
-//   ];
-
-//   return (
-//     <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow">
-//       <CardHeader className="pb-4">
-//         <CardTitle className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-//           <LinkIcon className="h-7 w-7 text-purple-600" />
-//           Asociar Perfiles
-//         </CardTitle>
-//       </CardHeader>
-      
-//       <CardContent className="space-y-6">
-//         <div className="relative group">
-//           <SearchIcon className="absolute left-3 top-3.5 h-6 w-6 text-slate-400 group-focus-within:text-purple-500 transition-colors" />
-//           <Input
-//             placeholder="Buscar usuario..."
-//             className="pl-12 border-slate-300 bg-white shadow-sm h-12 text-base focus:ring-2 focus:ring-purple-500/30 w-full"
-//           />
-//         </div>
-
-//         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-//           <div className="space-y-4">
-//             <h3 className="text-lg font-semibold text-slate-700">Usuarios</h3>
-//             <div className="space-y-3">
-//               {['admin@empresa.com', 'ventas@empresa.com'].map((user) => (
-//                 <div key={user} className="flex items-center p-3 bg-white/90 rounded-lg border border-slate-200/40">
-//                   <Checkbox className="h-5 w-5 mr-3 border-2 border-slate-300" />
-//                   <span className="text-slate-700">{user}</span>
-//                 </div>
-//               ))}
-//             </div>
-//           </div>
-
-//           <div className="space-y-4">
-//             <h3 className="text-lg font-semibold text-slate-700">Perfiles Disponibles</h3>
-//             <div className="space-y-3">
-//               {availableProfiles.map((profile) => (
-//                 <div 
-//                   key={profile}
-//                   className="flex items-center p-3 bg-white/90 rounded-lg border border-slate-200/40 cursor-pointer hover:border-purple-200/60 transition-colors"
-//                   onClick={() => setSelectedProfiles(prev => 
-//                     prev.includes(profile) 
-//                       ? prev.filter(p => p !== profile) 
-//                       : [...prev, profile]
-//                   )}
-//                 >
-//                   <Checkbox 
-//                     checked={selectedProfiles.includes(profile)}
-//                     className="h-5 w-5 mr-3 border-2 border-slate-300 data-[state=checked]:border-purple-600 data-[state=checked]:bg-purple-600"
-//                   />
-//                   <span className="text-slate-700">{profile}</span>
-//                 </div>
-//               ))}
-//             </div>
-//           </div>
-//         </div>
-
-//         <Button className="w-full h-12 bg-purple-600 hover:bg-purple-700 text-white text-lg">
-//           <LinkIcon className="h-5 w-5 mr-2" />
-//           Asociar Perfiles Seleccionados
-//         </Button>
-//       </CardContent>
-//     </Card>
-//   )
-// }
-
-const UserEditSection = () => {
-  const [userData, setUserData] = useState({
-    name: 'Ana Pérez',
-    telegram: '@ana_telegram',
-    whatsapp: '+1234567890'
-  });
-
-  const handleSave = () => {
-    // Lógica para guardar los cambios
-  };
-
-  return (
-    <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-          <SettingsIcon className="h-7 w-7 text-purple-600" />
-          Editar Usuario
-        </CardTitle>
-      </CardHeader>
-      
-      <CardContent className="space-y-6">
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Nombre</label>
-            <Input
-              value={userData.name}
-              onChange={(e) => setUserData({...userData, name: e.target.value})}
-              className="h-12 text-base focus:ring-2 focus:ring-purple-500/30"
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">ID Telegram</label>
-            <Input
-              value={userData.telegram}
-              onChange={(e) => setUserData({...userData, telegram: e.target.value})}
-              className="h-12 text-base focus:ring-2 focus:ring-purple-500/30"
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Número de WhatsApp</label>
-            <Input
-              value={userData.whatsapp}
-              onChange={(e) => setUserData({...userData, whatsapp: e.target.value})}
-              className="h-12 text-base focus:ring-2 focus:ring-purple-500/30"
-            />
-          </div>
-        </div>
-
-        <Button 
-          onClick={handleSave}
-          className="w-full h-12 bg-purple-600 hover:bg-purple-700 text-white text-lg"
-        >
-          Guardar Cambios
-        </Button>
-      </CardContent>
-    </Card>
-  )
-}
-
-const PlatformKeyItem = ({ platform }: { platform: keyof typeof platformContent }) => {
-  const [showDetails, setShowDetails] = useState(false);
-  const { asunto, cuerpo } = platformContent[platform];
-
-  return (
-    <motion.div whileHover={{ x: 5 }}>
-      <div className="p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-slate-200/30 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${platform === 'Netflix' ? 'bg-red-100' : 'bg-blue-100'}`}>
-              <KeyIcon className="h-5 w-5 text-slate-700" />
-            </div>
-            <span className="font-semibold text-slate-700">{platform}</span>
-          </div>
-          <Button variant="ghost" size="sm" className="text-slate-600 hover:bg-slate-100/50" onClick={() => setShowDetails(!showDetails)}>
-            {showDetails ? 'Ocultar' : 'Mostrar'}
-          </Button>
-        </div>
-
-        {showDetails && (
-          <div className="mt-4 pt-4 border-t border-slate-100 space-y-4">
-            <section>
-              <h4 className="text-sm font-semibold text-purple-600">Asunto</h4>
-              <ul className="list-disc list-inside">
-                {asunto.map((line, i) => <li key={i} className="text-sm text-slate-600">{line}</li>)}
-              </ul>
-            </section>
-            <section>
-              <h4 className="text-sm font-semibold text-purple-600">Cuerpo</h4>
-              <ul className="list-disc list-inside">
-                {cuerpo.map((line, i) => <li key={i} className="text-sm text-slate-600">{line}</li>)}
-              </ul>
-            </section>
-          </div>
-        )}
-      </div>
-    </motion.div>
-  )
-}
-
-export default function Dashboard() {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-purple-50 p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <motion.div initial={{ y: -20 }} animate={{ y: 0 }} className="flex justify-between items-center">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold text-slate-800">
-              Bienvenido, <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">sergio_wXeREI</span>
-            </h1>
-            <p className="text-slate-500">Panel de gestión premium</p>
-          </div>
-          <Button variant="outline" className="rounded-full px-6 shadow-sm border-slate-300 bg-white/50 backdrop-blur-sm">
-            <LogOut className="mr-2 h-4 w-4 text-purple-600" />
-            Cerrar sesión
-          </Button>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Clientes con Panel"
-            value="24"
-            icon={<LayoutPanelLeft className="h-8 w-8 text-purple-600" />}
-          />
-          <StatCard
-            title="Cuentas en el Sistema"
-            value="210"
-            icon={<CircleUserRound className="h-8 w-8 text-blue-600" />}
+        <div className="max-w-6xl mx-auto">
+          <Image
+            src="/dashboard1.png"
+            alt="Preview"
+            width={1364}
+            height={866}
+            className="rounded-md shadow-lg"
           />
         </div>
+      </section>
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <UserManagementSection />
-            <ProfileTable />
-            <ResellersSection />
-          </div>
-
-          <div className="space-y-6">
-            {/* <ProfileAssociationSection /> */}
-            <UserEditSection />
-            
-            <Card className="bg-white/70 backdrop-blur-sm border border-slate-200/30 shadow-xl">
-              <CardHeader>
-                <CardTitle className="text-slate-700">Buscador</CardTitle>
-                <CardDescription className="text-slate-500">Búsqueda y eliminación rápida</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="relative">
-                  <SearchIcon className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                  <Input
-                    placeholder="Buscar..."
-                    className="pl-10 border-slate-300 bg-white shadow-sm"
-                  />
-                </div>
-                <div className="flex gap-2">
-                <Button className=" bg-purple-600 hover:bg-purple-700 shadow-sm">
-                  Buscar
-                </Button>
-                <Button variant="destructive" className="bg-red-600 hover:bg-red-700 shadow-sm">
-                  Eliminar seleccionados
-                </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader><CardTitle>Palabras Clave por Plataforma</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                <PlatformKeyItem platform="Netflix" />
-                <PlatformKeyItem platform="Disney+" />
-              </CardContent>
-            </Card>
-          </div>
+      {/* CONTACTO */}
+      <section id="contacto" className="px-4 py-16 sm:py-20 bg-gray-100 dark:bg-gray-900">
+        <div className="max-w-3xl mx-auto text-center px-2">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-5">¿Tienes preguntas?</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6 text-base sm:text-lg">
+            Escríbeme directamente y te ayudaré lo antes posible.
+          </p>
+          <form className="space-y-5 sm:space-y-6">
+            <input
+              type="text"
+              placeholder="Tu nombre"
+              className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 text-sm sm:text-base"
+            />
+            <input
+              type="email"
+              placeholder="Tu correo"
+              className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 text-sm sm:text-base"
+            />
+            <textarea
+              placeholder="Tu mensaje"
+              className="w-full px-4 py-3 rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 text-sm sm:text-base"
+              rows={4}
+            />
+            <Button className="w-full text-base sm:text-lg">Enviar</Button>
+          </form>
         </div>
-      </div>
+      </section>
+
+      {/* REDES SOCIALES */}
+      <section className="py-8 sm:py-10 bg-white dark:bg-gray-950 text-center px-2">
+        <h3 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Sígueme en redes sociales</h3>
+        <div className="flex justify-center space-x-4 sm:space-x-6 text-gray-600 dark:text-gray-300">
+          <Link href="mailto:tuemail@correo.com" target="_blank" aria-label="Enviar correo">
+            <Mail className="h-5 w-5 sm:h-6 sm:w-6 hover:text-red-500 transition-colors" />
+          </Link>
+          <Link href="https://instagram.com/tucuenta" target="_blank" aria-label="Instagram">
+            <Instagram className="h-5 w-5 sm:h-6 sm:w-6 hover:text-pink-500 transition-colors" />
+          </Link>
+          <Link href="https://facebook.com/tucuenta" target="_blank" aria-label="Facebook">
+            <Facebook className="h-5 w-5 sm:h-6 sm:w-6 hover:text-blue-600 transition-colors" />
+          </Link>
+          <Link href="https://twitter.com/tucuenta" target="_blank" aria-label="Twitter">
+            <Twitter className="h-5 w-5 sm:h-6 sm:w-6 hover:text-sky-400 transition-colors" />
+          </Link>
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="py-6 sm:py-10 text-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 border-t dark:border-gray-800">
+        © {new Date().getFullYear()} Marca. Todos los derechos reservados.
+      </footer>
     </div>
-  )
+        </ThemeProvider>
+  );
 }
+
+
