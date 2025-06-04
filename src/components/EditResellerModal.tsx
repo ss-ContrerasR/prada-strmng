@@ -26,7 +26,7 @@ export const EditResellerModal = ({
       <DialogContent className="bg-white/90 backdrop-blur-sm border border-slate-200/40 rounded-xl">
         <DialogHeader>
           <DialogTitle className="text-slate-800 flex items-center gap-2">
-            Editar Revendedor
+            Editar Administrador
           </DialogTitle>
         </DialogHeader>
         

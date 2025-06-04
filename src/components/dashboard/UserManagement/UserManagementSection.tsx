@@ -16,78 +16,79 @@ import {
   X,
   BadgeCheck,
   UserCheck,
-  Briefcase
+  Briefcase,
+  Plus,
+  Trash,
+  ShieldOff,
+  ShieldCheck
 } from 'lucide-react';
 
-interface User {
+interface Usuario {
   id: number;
   usuario: string;
-  correo: string;
+  contrasena: string;
+  celular: string;
+  id_telegram: string;
+  administrator: boolean;
   dueno: boolean;
   cliente: boolean;
 }
 
+interface Cuenta {
+  id: number;
+  correo: string;
+  dueno: number;
+}
+
 export const UserManagementSection = () => {
-  const [users, setUsers] = useState<User[]>([]);
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const fetchData = async () => {
       try {
-        const response = await fetch('http://3.135.185.205:8000/usuarios/', {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-          },
-          mode: 'cors'
-        });
-
-        if (!response.ok) {
-          throw new Error(`Error HTTP: ${response.status} ${response.statusText}`);
-        }
-
-        const contentType = response.headers.get('content-type');
-        if (!contentType || !contentType.includes('application/json')) {
-          throw new TypeError('La respuesta no es JSON');
-        }
-
-        const data = await response.json();
-        setUsers(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error desconocido al cargar usuarios');
+        const res = await fetch('http://3.135.185.205:8000/menu/1');
+        if (!res.ok) throw new Error('Error al obtener datos');
+        const data = await res.json();
+        setUsuarios(data.usuarios);
+        setCuentas(data.cuentas);
+      } catch (e) {
+        setError((e as Error).message);
       } finally {
         setIsLoading(false);
       }
     };
-
-    fetchUsers();
+    fetchData();
   }, []);
 
-  const filteredUsers = users.filter(user =>
-    user.usuario.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.correo.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredUsers = usuarios.filter(user =>
+    user.usuario.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const correosAsociados = (userId: number) => {
+    return cuentas.filter(c => c.dueno === userId);
+  };
 
   const UserRoleBadge = ({ dueno, cliente }: { dueno: boolean; cliente: boolean }) => (
     <div className="flex gap-2 flex-wrap">
       {dueno && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 rounded-full text-sm whitespace-nowrap">
+        <span className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 rounded-full text-sm">
           <Crown className="h-4 w-4" />
           Dueño
         </span>
       )}
       {cliente && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-sm whitespace-nowrap">
+        <span className="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
           <Building2 className="h-4 w-4" />
           Cliente
         </span>
       )}
       {!dueno && !cliente && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-700 rounded-full text-sm whitespace-nowrap">
+        <span className="flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-700 rounded-full text-sm">
           <User className="h-4 w-4" />
           Usuario
         </span>
@@ -96,83 +97,65 @@ export const UserManagementSection = () => {
   );
 
   return (
-    <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow max-w-full">
+    <Card className="bg-white/90 backdrop-blur-lg border shadow-xl max-w-full">
       <CardHeader className="pb-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-              <UserCheck className="h-7 w-7 text-purple-600" />
+        <div className="flex justify-between items-center flex-wrap gap-4">
+          <div>
+            <CardTitle className="text-2xl flex items-center gap-2 text-purple-700">
+              <UserCheck className="h-6 w-6" />
               Gestión de Usuarios
             </CardTitle>
-            <CardDescription className="text-slate-500 pl-0 sm:pl-10">
-              Administra los roles y permisos de los usuarios del sistema
+            <CardDescription className="text-slate-500 mt-1">
+              Administra roles, correos y accesos de usuarios
             </CardDescription>
           </div>
-          <Button 
-            onClick={() => setIsModalOpen(true)} 
-            className="bg-purple-600 hover:bg-purple-700 text-white whitespace-nowrap"
-          >
-            <ClipboardList className="mr-2 h-4 w-4" />
+          <Button onClick={() => setIsModalOpen(true)} className="bg-purple-600 hover:bg-purple-700 text-white">
+            <ClipboardList className="h-4 w-4 mr-2" />
             Mostrar Todo
           </Button>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <div className="relative group max-w-md mx-auto sm:mx-0">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <Mail className="h-5 w-5 text-slate-400 group-focus-within:text-purple-500" />
-          </div>
+        <div className="relative max-w-md mx-auto">
+          <Mail className="absolute left-3 top-1.5 text-slate-400" />
           <Input
             placeholder="Buscar usuarios..."
-            className="pl-10 border-slate-300 bg-white shadow-sm h-11 text-base"
+            className="pl-10"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
         {isLoading ? (
-          <div className="text-center py-8 text-slate-500">
-            <div className="animate-pulse flex flex-col items-center space-y-2">
-              <div className="h-4 w-32 bg-slate-200 rounded"></div>
-              <div className="h-4 w-48 bg-slate-200 rounded"></div>
-            </div>
-          </div>
+          <p className="text-center text-slate-500">Cargando usuarios...</p>
         ) : error ? (
-          <div className="text-center py-8 text-red-500 flex flex-col items-center">
-            <X className="h-8 w-8 mb-2" />
-            {error}
-          </div>
+          <div className="text-center text-red-500">{error}</div>
         ) : (
           <div className="space-y-4">
             {filteredUsers.map((user) => (
               <motion.div
                 key={user.id}
                 whileHover={{ scale: 1.01 }}
-                className="p-4 bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200/40 shadow-sm hover:border-purple-200/60 transition-all max-w-full"
+                className="p-4 bg-white border rounded-lg shadow hover:shadow-lg"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="p-2 bg-purple-100 rounded-lg flex-shrink-0">
-                      <User className="h-6 w-6 text-purple-600" />
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="p-2 bg-purple-100 rounded-md">
+                      <User className="text-purple-600" />
                     </div>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-slate-800 truncate">{user.usuario}</h3>
-                      <p className="text-sm text-slate-500 flex items-center gap-1 truncate">
-                        <Mail className="h-4 w-4 flex-shrink-0" />
-                        <span className="truncate">{user.correo}</span>
+                    <div>
+                      <h3 className="font-semibold text-lg">{user.usuario}</h3>
+                      <p className="text-sm text-slate-500">
+                        Celular: {user.celular} — Telegram: {user.id_telegram}
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                     <UserRoleBadge dueno={user.dueno} cliente={user.cliente} />
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="text-slate-600 hover:bg-slate-100 whitespace-nowrap"
-                    >
-                      <Briefcase className="h-4 w-4" />
-                      <span className="ml-2">Gestionar</span>
+                    <Button size="sm" variant="ghost">
+                      <Mail className="h-4 w-4 mr-1" />
+                      {correosAsociados(user.id).length} correo(s)
                     </Button>
                   </div>
                 </div>
@@ -182,75 +165,68 @@ export const UserManagementSection = () => {
         )}
       </CardContent>
 
-      <Dialog
-        open={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        className="relative z-50"
-      >
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" aria-hidden="true" />
+      <Dialog open={isModalOpen} onClose={() => setIsModalOpen(false)} className="relative z-50">
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" />
         <div className="fixed inset-0 flex items-center justify-center p-4 overflow-auto">
-          <Dialog.Panel className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
-              <Dialog.Title className="text-2xl font-bold text-slate-800 flex items-center gap-2 whitespace-nowrap">
-                <ClipboardList className="h-6 w-6 text-purple-600" />
+          <Dialog.Panel className="w-full max-w-6xl bg-white rounded-xl shadow-xl p-6">
+            <div className="flex justify-between mb-6">
+              <Dialog.Title className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <ClipboardList className="h-5 w-5 text-purple-600" />
                 Lista Completa de Usuarios
               </Dialog.Title>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-                aria-label="Cerrar modal"
-              >
-                <X className="h-6 w-6 text-slate-500" />
+              <button onClick={() => setIsModalOpen(false)}>
+                <X className="h-6 w-6 text-slate-600" />
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-slate-100">
-              <table className="w-full min-w-[600px] sm:min-w-full table-auto">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-slate-600">ID</th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-slate-600">Usuario</th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-slate-600">Correo</th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-slate-600">Dueño</th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-slate-600">Cliente</th>
-                    <th className="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-slate-600">Acciones</th>
+            <table className="w-full table-auto text-sm">
+              <thead className="bg-slate-100 text-slate-700">
+                <tr>
+                  <th className="px-4 py-2 text-left">ID</th>
+                  <th className="px-4 py-2 text-left">Usuario</th>
+                  <th className="px-4 py-2">Dueño</th>
+                  <th className="px-4 py-2">Cliente</th>
+                  <th className="px-4 py-2">Correos</th>
+                  <th className="px-4 py-2">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {usuarios.map((u) => (
+                  <tr key={u.id}>
+                    <td className="px-4 py-2">{u.id}</td>
+                    <td className="px-4 py-2">{u.usuario}</td>
+                    <td className="px-4 py-2 text-center">
+                      {u.dueno ? <BadgeCheck className="text-green-500 mx-auto" /> : <X className="text-red-400 mx-auto" />}
+                    </td>
+                    <td className="px-4 py-2 text-center">
+                      {u.cliente ? <Briefcase className="text-blue-500 mx-auto" /> : <X className="text-red-400 mx-auto" />}
+                    </td>
+                    <td className="px-4 py-2 text-center">
+                      {correosAsociados(u.id).map(c => (
+                        <div key={c.id} className="flex items-center justify-between gap-2">
+                          <span>{c.correo}</span>
+                          <Button size="icon" variant="ghost" className="text-red-500 hover:bg-red-100">
+                            <Trash className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button size="sm" variant="ghost" className="text-purple-600 hover:bg-purple-50 mt-2">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Añadir correo
+                      </Button>
+                    </td>
+                    <td className="px-4 py-2 space-x-2">
+                      <Button size="icon" variant="ghost" className="text-slate-600 hover:bg-slate-100">
+                        <ShieldCheck className="h-5 w-5" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="text-slate-600 hover:bg-slate-100">
+                        <ShieldOff className="h-5 w-5" />
+                      </Button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {users.map((user) => (
-                    <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-4 sm:px-6 py-3 text-sm font-medium text-slate-600">#{user.id}</td>
-                      <td className="px-4 sm:px-6 py-3 text-sm font-medium text-slate-800 truncate max-w-[150px]">{user.usuario}</td>
-                      <td className="px-4 sm:px-6 py-3 text-sm text-slate-600 truncate max-w-[200px]">{user.correo}</td>
-                      <td className="px-4 sm:px-6 py-3 text-center">
-                        {user.dueno ? (
-                          <BadgeCheck className="h-5 w-5 text-green-500 mx-auto" />
-                        ) : (
-                          <X className="h-5 w-5 text-red-400 mx-auto" />
-                        )}
-                      </td>
-                      <td className="px-4 sm:px-6 py-3 text-center">
-                        {user.cliente ? (
-                          <Briefcase className="h-5 w-5 text-blue-500 mx-auto" />
-                        ) : (
-                          <X className="h-5 w-5 text-red-400 mx-auto" />
-                        )}
-                      </td>
-                      <td className="px-4 sm:px-6 py-3">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-purple-600 hover:bg-purple-50 whitespace-nowrap"
-                        >
-                          <ArrowRight className="h-4 w-4 mr-2" />
-                          Detalles
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </Dialog.Panel>
         </div>
       </Dialog>

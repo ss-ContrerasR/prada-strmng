@@ -37,7 +37,7 @@ export const ResellersSection = () => {
       <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow">
         <CardHeader className="pb-3">
           <CardTitle className="text-xl font-bold text-slate-800 flex items-center gap-3">
-            Usuarios Revendedores
+            Editar Administradores
           </CardTitle>
         </CardHeader>
 
@@ -46,7 +46,7 @@ export const ResellersSection = () => {
             <table className="w-full">
               <thead className="bg-slate-50/80 border-b border-slate-200/30">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700">Revendedor</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700">Administrador</th>
                   <th className="px-4 py-3 text-right text-sm font-semibold text-slate-700">Acciones</th>
                 </tr>
               </thead>
