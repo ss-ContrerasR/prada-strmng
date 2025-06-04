@@ -12,7 +12,6 @@ import {
   Mail,
   Building2,
   ClipboardList,
-  ArrowRight,
   X,
   BadgeCheck,
   UserCheck,

@@ -4,19 +4,24 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchIcon, TrashIcon, EditIcon } from "@/components/icons";
 import { motion } from "framer-motion";
-import { UserIcon, ClipboardList, X, CheckCircle, AlertTriangle } from "lucide-react";
+import { UserIcon, ClipboardList, X, AlertTriangle } from "lucide-react";
 import { Dialog } from '@headlessui/react';
+
+interface PerfilItem {
+  email: string;
+  perfiles: string[];
+}
 
 export const ProfileTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [selectedItem, setSelectedItem] = useState<PerfilItem | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
 
-  const sampleData = [
+  const sampleData: PerfilItem[] = [
     { email: 'admin@netflix.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
     { email: 'ventas@netflix.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
     { email: 'soporte@disney.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
@@ -24,6 +29,15 @@ export const ProfileTable = () => {
     { email: 'dev@disney.com', perfiles: ['Juan', 'Pepito', 'Alfonso', 'Sofía', 'Rafael'] },
   ];
 
+  const handleDelete = (item: PerfilItem) => {
+    setSelectedItem(item);
+    setDeleteConfirmOpen(true);
+  };
+
+  const handleEdit = (item: PerfilItem) => {
+    setSelectedItem(item);
+    setEditModalOpen(true);
+  };
   const filteredData = sampleData.filter(item =>
     item.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -32,15 +46,15 @@ export const ProfileTable = () => {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
 
-  const handleDelete = (item: any) => {
-    setSelectedItem(item);
-    setDeleteConfirmOpen(true);
-  };
+  // const handleDelete = (item: any) => {
+  //   setSelectedItem(item);
+  //   setDeleteConfirmOpen(true);
+  // };
 
-  const handleEdit = (item: any) => {
-    setSelectedItem(item);
-    setEditModalOpen(true);
-  };
+  // const handleEdit = (item: any) => {
+  //   setSelectedItem(item);
+  //   setEditModalOpen(true);
+  // };
 
   return (
     <Card className="bg-white/80 backdrop-blur-sm border border-slate-200/40 shadow-xl hover:shadow-2xl transition-shadow">
