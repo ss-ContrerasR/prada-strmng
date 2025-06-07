@@ -1,0 +1,184 @@
+'use client';
+
+import { useEffect, useState } from "react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { SettingsIcon } from "@/components/icons";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+interface Usuario {
+  id: number;
+  usuario: string;
+  contrasena: string;
+  celular: string;
+  id_telegram: string;
+  administrator: boolean;
+  dueno: boolean;
+  cliente: boolean;
+}
+
+export const UserEditSection = () => {
+  const [search, setSearch] = useState('');
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [usuarioEncontrado, setUsuarioEncontrado] = useState<Usuario | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const fetchUsuarios = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch('http://3.135.185.205:8000/menu/1');
+        const data = await res.json();
+        setUsuarios(data.usuarios);
+      } catch (error) {
+        toast.error("Error al cargar los usuarios.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUsuarios();
+  }, []);
+
+  const buscarUsuario = () => {
+    const term = search.toLowerCase();
+    const user = usuarios.find(
+      u =>
+        u.usuario.toLowerCase().includes(term) ||
+        u.celular.toLowerCase().includes(term) ||
+        u.id_telegram.toLowerCase().includes(term)
+    );
+    if (user) {
+      setUsuarioEncontrado({ ...user });
+      toast.success(`Usuario "${user.usuario}" encontrado.`);
+    } else {
+      setUsuarioEncontrado(null);
+      toast.error("Usuario no encontrado. Verifica los datos ingresados.");
+    }
+  };
+
+  const handleChange = (key: keyof Usuario, value: string | boolean) => {
+    if (!usuarioEncontrado) return;
+    setUsuarioEncontrado({ ...usuarioEncontrado, [key]: value });
+  };
+
+  const handleSave = async () => {
+    if (!usuarioEncontrado) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`http://3.135.185.205:8000/usuarios/${usuarioEncontrado.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(usuarioEncontrado),
+      });
+      if (!res.ok) throw new Error('Error en el servidor');
+      toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
+    } catch (err) {
+      toast.error("Error al guardar los cambios.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="bg-white/80 backdrop-blur-sm border shadow-xl w-full max-w-3xl mx-auto mt-6">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-3">
+          <SettingsIcon className="h-6 w-6 text-purple-600" />
+          Editar Usuario
+        </CardTitle>
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        <div className="flex flex-col sm:flex-row gap-4 items-end">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Buscar por Nombre, Telegram o WhatsApp
+            </label>
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="@telegram | +57... | usuario"
+              className="h-11"
+            />
+          </div>
+          <Button onClick={buscarUsuario} className="h-11 bg-purple-600 text-white">
+            Buscar
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="text-center text-slate-500">Cargando usuarios...</div>
+        ) : usuarioEncontrado ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nombre de usuario</label>
+                <Input
+                  value={usuarioEncontrado.usuario}
+                  onChange={(e) => handleChange('usuario', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+                <Input
+                  type="password"
+                  value={usuarioEncontrado.contrasena}
+                  onChange={(e) => handleChange('contrasena', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Número WhatsApp</label>
+                <Input
+                  value={usuarioEncontrado.celular}
+                  onChange={(e) => handleChange('celular', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">ID Telegram</label>
+                <Input
+                  value={usuarioEncontrado.id_telegram}
+                  onChange={(e) => handleChange('id_telegram', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-4 mt-4 flex-wrap">
+              {[
+                { label: 'Administrador', key: 'administrator' },
+                { label: 'Dueño', key: 'dueno' },
+                { label: 'Cliente', key: 'cliente' },
+              ].map(({ label, key }) => (
+                <label key={key} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={usuarioEncontrado[key as keyof Usuario] as boolean}
+                    onChange={(e) => handleChange(key as keyof Usuario, e.target.checked)}
+                    className="accent-purple-600"
+                  />
+                  <span className="text-slate-700">{label}</span>
+                </label>
+              ))}
+            </div>
+
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="w-full mt-6 bg-purple-600 hover:bg-purple-700 text-white text-base h-12"
+            >
+              {saving ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Guardando...
+                </span>
+              ) : (
+                'Guardar Cambios'
+              )}
+            </Button>
+          </>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+};

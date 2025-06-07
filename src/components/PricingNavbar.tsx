@@ -22,7 +22,9 @@ export default function PricingNavbar() {
             <MaxWidthWrapper>
                 <div className="flex h-14 items-center justify-between">
                     <Link href="/">
-                        <span className="font-semibold text-gray-900 dark:text-gray-100">Tomas</span>
+                        <span className="font-semibold text-gray-900 dark:text-gray-100">
+                            
+                        </span>
                     </Link>
 
                     <div className="flex items-center space-x-4">
@@ -37,16 +39,10 @@ export default function PricingNavbar() {
                             )}
                         </button>
                         <Link
-                            href="#pricing"
-                            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                        >
-                            Planes
-                        </Link>
-                        <Link
                             href="/auth/login"
                             className={buttonVariants({ variant: 'ghost', size: 'sm' })}
                         >
-                            Iniciar Sesión
+                            Entrar al panel
                         </Link>
                     </div>
                 </div>

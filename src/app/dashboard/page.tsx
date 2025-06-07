@@ -39,7 +39,7 @@ export default function Dashboard() {
             <AddUserSection />
             <UserManagementSection />
             <ProfileTable />
-            <ResellersSection />
+            {/* <ResellersSection /> */}
           </div>
 
           {/* Sidebar - 1/3 en desktop */}

@@ -46,33 +46,45 @@ export const UserManagementSection = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(0);
+  const itemsPerPage = 5;
+
+  const fetchData = async () => {
+    try {
+      const res = await fetch('http://3.135.185.205:8000/menu/1');
+      if (!res.ok) throw new Error('Error al obtener datos');
+      const data = await res.json();
+      setUsuarios(data.usuarios);
+      setCuentas(data.cuentas);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const res = await fetch('http://3.135.185.205:8000/menu/1');
-        if (!res.ok) throw new Error('Error al obtener datos');
-        const data = await res.json();
-        setUsuarios(data.usuarios);
-        setCuentas(data.cuentas);
-      } catch (e) {
-        setError((e as Error).message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchData();
   }, []);
 
-  const filteredUsers = usuarios.filter(user =>
-    user.usuario.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredUsers = searchTerm
+    ? usuarios.filter(user =>
+        user.usuario.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : usuarios;
+
+  const paginatedUsers = filteredUsers.slice(
+    currentPage * itemsPerPage,
+    (currentPage + 1) * itemsPerPage
   );
+
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
 
   const correosAsociados = (userId: number) => {
     return cuentas.filter(c => c.dueno === userId);
   };
 
-  const UserRoleBadge = ({ dueno, cliente }: { dueno: boolean; cliente: boolean }) => (
+  const UserRoleBadge = ({ dueno, cliente, administrator }: { dueno: boolean; cliente: boolean; administrator: boolean }) => (
     <div className="flex gap-2 flex-wrap">
       {dueno && (
         <span className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 rounded-full text-sm">
@@ -86,7 +98,13 @@ export const UserManagementSection = () => {
           Cliente
         </span>
       )}
-      {!dueno && !cliente && (
+      {administrator && (
+        <span className="flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+          <ShieldCheck className="h-4 w-4" />
+          Administrador
+        </span>
+      )}
+      {!dueno && !cliente && !administrator && (
         <span className="flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-700 rounded-full text-sm">
           <User className="h-4 w-4" />
           Usuario
@@ -122,7 +140,10 @@ export const UserManagementSection = () => {
             placeholder="Buscar usuarios..."
             className="pl-10"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(0);
+            }}
           />
         </div>
 
@@ -132,7 +153,7 @@ export const UserManagementSection = () => {
           <div className="text-center text-red-500">{error}</div>
         ) : (
           <div className="space-y-4">
-            {filteredUsers.map((user) => (
+            {paginatedUsers.map((user) => (
               <motion.div
                 key={user.id}
                 whileHover={{ scale: 1.01 }}
@@ -151,7 +172,7 @@ export const UserManagementSection = () => {
                     </div>
                   </div>
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <UserRoleBadge dueno={user.dueno} cliente={user.cliente} />
+                    <UserRoleBadge dueno={user.dueno} cliente={user.cliente} administrator={user.administrator} />
                     <Button size="sm" variant="ghost">
                       <Mail className="h-4 w-4 mr-1" />
                       {correosAsociados(user.id).length} correo(s)
@@ -160,13 +181,28 @@ export const UserManagementSection = () => {
                 </div>
               </motion.div>
             ))}
+
+            <div className="flex justify-between pt-4">
+              <Button
+                disabled={currentPage === 0}
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 0))}
+              >
+                Anterior
+              </Button>
+              <Button
+                disabled={currentPage >= totalPages - 1}
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages - 1))}
+              >
+                Siguiente
+              </Button>
+            </div>
           </div>
         )}
       </CardContent>
 
       <Dialog open={isModalOpen} onClose={() => setIsModalOpen(false)} className="relative z-50">
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" />
-        <div className="fixed inset-0 flex items-center justify-center p-4 overflow-auto">
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40" />
+        <div className="fixed inset-0 flex items-center justify-center p-4 overflow-auto z-50">
           <Dialog.Panel className="w-full max-w-6xl bg-white rounded-xl shadow-xl p-6">
             <div className="flex justify-between mb-6">
               <Dialog.Title className="text-xl font-bold text-slate-800 flex items-center gap-2">
@@ -185,6 +221,7 @@ export const UserManagementSection = () => {
                   <th className="px-4 py-2 text-left">Usuario</th>
                   <th className="px-4 py-2">Dueño</th>
                   <th className="px-4 py-2">Cliente</th>
+                  <th className="px-4 py-2">Administrador</th>
                   <th className="px-4 py-2">Correos</th>
                   <th className="px-4 py-2">Acciones</th>
                 </tr>
@@ -199,6 +236,9 @@ export const UserManagementSection = () => {
                     </td>
                     <td className="px-4 py-2 text-center">
                       {u.cliente ? <Briefcase className="text-blue-500 mx-auto" /> : <X className="text-red-400 mx-auto" />}
+                    </td>
+                    <td className="px-4 py-2 text-center">
+                      {u.administrator ? <ShieldCheck className="text-green-500 mx-auto" /> : <X className="text-red-400 mx-auto" />}
                     </td>
                     <td className="px-4 py-2 text-center">
                       {correosAsociados(u.id).map(c => (
