@@ -1,10 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Check, X, ArrowRight, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import MaxWidthWrapper from '@/components/MaxWidthWrapper';
 import Image from 'next/image';
 import { ThemeProvider } from 'next-themes';

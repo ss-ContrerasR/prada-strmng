@@ -8,7 +8,7 @@ import { SearchCard } from "@/components/dashboard/SearchCard";
 import { AddUserSection } from "@/components/dashboard/AddUserSection";
 import { UserEditSection } from "@/components/dashboard/UserEditSection";
 import { PlatformKeyItem } from "@/components/dashboard/PlatformKeyItem";
-import { ResellersSection } from "@/components/ResellersSection";
+// import { ResellersSection } from "@/components/ResellersSection";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { LayoutPanelLeft, CircleUserRound } from "lucide-react";
 

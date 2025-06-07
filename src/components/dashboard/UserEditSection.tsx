@@ -36,7 +36,7 @@ export const UserEditSection = () => {
         const data = await res.json();
         setUsuarios(data.usuarios);
       } catch (error) {
-        toast.error("Error al cargar los usuarios.");
+        toast.error("Error al cargar los usuarios." + error);
       } finally {
         setLoading(false);
       }
@@ -96,7 +96,7 @@ export const UserEditSection = () => {
       if (!res.ok) throw new Error('Error en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
     } catch (err) {
-      toast.error("Error al guardar los cambios.");
+      toast.error("Error al guardar los cambios." + err);
     } finally {
       setSaving(false);
     }
