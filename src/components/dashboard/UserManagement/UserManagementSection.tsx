@@ -50,12 +50,19 @@ export const UserManagementSection = () => {
   const itemsPerPage = 5;
 
   const fetchData = async () => {
+    const isDev = process.env.NODE_ENV === 'development';
+    const apiUrl = isDev
+      ? 'http://3.135.185.205:8000/menu/1' // Esto si corres FastAPI en local
+      : 'http://3.135.185.205:8000/menu/1'; // Tu IP pública en producción
+
     try {
-      const res = await fetch('http://3.135.185.205:8000/menu/1');
+      const res = await fetch(apiUrl);
       if (!res.ok) throw new Error('Error al obtener datos');
       const data = await res.json();
-      setUsuarios(data.usuarios);
-      setCuentas(data.cuentas);
+
+      // Asegúrate que el backend devuelve estos campos
+      setUsuarios(data.usuarios || []);
+      setCuentas(data.cuentas || []);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -63,14 +70,15 @@ export const UserManagementSection = () => {
     }
   };
 
+
   useEffect(() => {
     fetchData();
   }, []);
 
   const filteredUsers = searchTerm
     ? usuarios.filter(user =>
-        user.usuario.toLowerCase().includes(searchTerm.toLowerCase())
-      )
+      user.usuario.toLowerCase().includes(searchTerm.toLowerCase())
+    )
     : usuarios;
 
   const paginatedUsers = filteredUsers.slice(

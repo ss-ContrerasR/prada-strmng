@@ -54,7 +54,7 @@ export const AddUserSection = () => {
       dueno: roles.dueno,
       id_telegram: formData.telegramId,
       celular: formData.telefono,
-      creador: 0,
+      creador: 1,
     };
 
     try {
