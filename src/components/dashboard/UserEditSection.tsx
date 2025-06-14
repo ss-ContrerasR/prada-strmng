@@ -103,9 +103,9 @@ export const UserEditSection = () => {
   };
 
   return (
-    <Card className="bg-white/80 backdrop-blur-sm border shadow-xl w-full max-w-3xl mx-auto mt-6">
+    <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200 dark:border-slate-700 shadow-xl w-full max-w-3xl mx-auto mt-6">
       <CardHeader className="pb-4">
-        <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-3">
+        <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
           <SettingsIcon className="h-6 w-6 text-purple-600" />
           Editar Usuario
         </CardTitle>
@@ -113,7 +113,7 @@ export const UserEditSection = () => {
 
       <CardContent className="space-y-6 overflow-visible">
         <div className="relative z-50">
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
             Buscar por Nombre, Telegram o WhatsApp
           </label>
           <Input
@@ -123,12 +123,12 @@ export const UserEditSection = () => {
             className="h-11"
           />
           {sugerencias.length > 0 && (
-            <ul className="absolute z-10 bg-white border border-slate-200 mt-1 w-full rounded-md shadow-md max-h-60 overflow-y-auto">
+            <ul className="absolute z-10 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mt-1 w-full rounded-md shadow-md max-h-60 overflow-y-auto">
               {sugerencias.map((user) => (
                 <li
                   key={user.id}
                   onClick={() => seleccionarUsuario(user)}
-                  className="px-4 py-2 cursor-pointer hover:bg-purple-50"
+                  className="px-4 py-2 cursor-pointer hover:bg-purple-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white"
                 >
                   {user.usuario} ({user.celular})
                 </li>
@@ -138,19 +138,19 @@ export const UserEditSection = () => {
         </div>
 
         {loading ? (
-          <div className="text-center text-slate-500">Cargando usuarios...</div>
+          <div className="text-center text-slate-500 dark:text-slate-400">Cargando usuarios...</div>
         ) : usuarioEncontrado ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nombre de usuario</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre de usuario</label>
                 <Input
                   value={usuarioEncontrado.usuario}
                   onChange={(e) => handleChange('usuario', e.target.value)}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Contraseña</label>
                 <Input
                   type="password"
                   value={usuarioEncontrado.contrasena}
@@ -158,14 +158,14 @@ export const UserEditSection = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Número WhatsApp</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Número WhatsApp</label>
                 <Input
                   value={usuarioEncontrado.celular}
                   onChange={(e) => handleChange('celular', e.target.value)}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">ID Telegram</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ID Telegram</label>
                 <Input
                   value={usuarioEncontrado.id_telegram}
                   onChange={(e) => handleChange('id_telegram', e.target.value)}
@@ -174,7 +174,7 @@ export const UserEditSection = () => {
             </div>
 
             <div className="mt-6 space-y-2">
-              <p className="text-sm font-medium text-slate-700">Tipo de usuario</p>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Tipo de usuario</p>
               <div className="flex gap-3 flex-wrap">
                 {[
                   { label: 'Administrador', key: 'administrator' },
@@ -189,7 +189,7 @@ export const UserEditSection = () => {
                       "h-10 px-5 border rounded-full text-sm transition",
                       usuarioEncontrado[key as keyof Usuario]
                         ? "bg-purple-600 text-white hover:bg-purple-700"
-                        : "hover:bg-slate-100"
+                        : "hover:bg-slate-100 dark:hover:bg-slate-700"
                     )}
                     onClick={() => handleTipoUsuario(key as 'administrator' | 'dueno' | 'cliente')}
                   >

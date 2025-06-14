@@ -13,7 +13,7 @@ export default function PricingPage() {
       <div className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
         <PricingNavbar />
         {/* HERO */}
-        <MaxWidthWrapper className='relative py-20 px-4 sm:py-28 flex flex-col items-center justify-center text-center'>
+        {/* <MaxWidthWrapper className='relative py-20 px-4 sm:py-28 flex flex-col items-center justify-center text-center'>
           <div className='mx-auto mb-4 flex max-w-fit items-center justify-center space-x-2 overflow-hidden rounded-full border border-gray-200 bg-white px-5 py-1.5 shadow-md backdrop-blur transition-all hover:border-gray-300 hover:bg-white/50'>
             <p className='text-xs sm:text-sm font-semibold text-gray-700'>
               Netflix y Disney
@@ -26,14 +26,14 @@ export default function PricingPage() {
             Sitio web para adquirir cuentas de entretenimiento como Netflix,
             Disney, Amazon, HBO y mucho más.
           </p>
-          {/* <Link
+          <Link
             className={buttonVariants({ size: 'lg', className: 'mt-6' })}
             href='/dashboard'
             target='_blank'
           >
             Empecemos <ArrowRight className='ml-2 h-5 w-5' />
-          </Link> */}
-        </MaxWidthWrapper>
+          </Link>
+        </MaxWidthWrapper> */}
 
         {/* VISTA PREVIA DEL PANEL */}
         <section
@@ -85,7 +85,7 @@ export default function PricingPage() {
         </section>
 
         {/* CONTACTO */}
-        <section className="relative z-10 py-16 sm:py-24 bg-gradient-to-br from-white to-gray-50 dark:from-gray-950 dark:to-gray-900 px-4">
+        {/* <section className="relative z-10 py-16 sm:py-24 bg-gradient-to-br from-white to-gray-50 dark:from-gray-950 dark:to-gray-900 px-4">
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="text-4xl sm:text-5xl font-bold mb-6 bg-gradient-to-r from-blue-600 to-red-500 text-transparent bg-clip-text">
               Contacta directamente conmigo
@@ -132,7 +132,7 @@ export default function PricingPage() {
               </div>
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* REDES SOCIALES */}
         {/* <section className="py-8 sm:py-10 bg-white dark:bg-gray-950 text-center px-2">
