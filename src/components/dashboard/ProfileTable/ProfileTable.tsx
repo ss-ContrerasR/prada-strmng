@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchIcon, TrashIcon, EditIcon } from "@/components/icons";
 import { motion } from "framer-motion";
-import { UserIcon, ClipboardList, AlertTriangle } from "lucide-react";
+import { UserIcon, AlertTriangle } from "lucide-react";
 import { Dialog } from '@headlessui/react';
 
 interface PerfilItem {
