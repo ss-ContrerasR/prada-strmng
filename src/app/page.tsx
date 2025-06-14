@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import MaxWidthWrapper from '@/components/MaxWidthWrapper';
 import Image from 'next/image';
 import { ThemeProvider } from 'next-themes';
 import PricingNavbar from '@/components/PricingNavbar';

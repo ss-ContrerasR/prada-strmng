@@ -5,7 +5,6 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
-import { Dialog } from '@headlessui/react';
 import { UsuariosModal } from "@/components/dashboard/UserManagmentModal";
 import {
   Crown,
@@ -13,13 +12,7 @@ import {
   Mail,
   Building2,
   ClipboardList,
-  X,
-  BadgeCheck,
   UserCheck,
-  Briefcase,
-  Plus,
-  Trash,
-  ShieldOff,
   ShieldCheck
 } from 'lucide-react';
 

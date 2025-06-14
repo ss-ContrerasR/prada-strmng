@@ -74,12 +74,12 @@ export const UserEditSection = () => {
     setUsuarioEncontrado({ ...usuarioEncontrado, [key]: value });
   };
 
-  const handleTipoUsuario = (tipo: 'administrator' | 'dueno' | 'cliente') => {
+  const handleTipoUsuario = (tipo: 'administrator' | 'cliente') => {
     if (!usuarioEncontrado) return;
     setUsuarioEncontrado({
       ...usuarioEncontrado,
       administrator: tipo === 'administrator',
-      dueno: tipo === 'dueno',
+      // dueno: tipo === 'dueno',
       cliente: tipo === 'cliente',
     });
   };
@@ -178,7 +178,7 @@ export const UserEditSection = () => {
               <div className="flex gap-3 flex-wrap">
                 {[
                   { label: 'Administrador', key: 'administrator' },
-                  { label: 'Dueño', key: 'dueno' },
+                  // { label: 'Dueño', key: 'dueno' },
                   { label: 'Cliente', key: 'cliente' },
                 ].map(({ label, key }) => (
                   <Button
@@ -191,10 +191,10 @@ export const UserEditSection = () => {
                         ? "bg-purple-600 text-white hover:bg-purple-700"
                         : "hover:bg-slate-100 dark:hover:bg-slate-700"
                     )}
-                    onClick={() => handleTipoUsuario(key as 'administrator' | 'dueno' | 'cliente')}
+                    onClick={() => handleTipoUsuario(key as 'administrator' | 'cliente')}
                   >
                     {label}
-                  </Button>
+                  </Button>               
                 ))}
               </div>
             </div>

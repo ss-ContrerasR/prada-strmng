@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchIcon, TrashIcon, EditIcon } from "@/components/icons";
 import { motion } from "framer-motion";
-import { UserIcon, ClipboardList, X, AlertTriangle } from "lucide-react";
+import { UserIcon, ClipboardList, AlertTriangle } from "lucide-react";
 import { Dialog } from '@headlessui/react';
 
 interface PerfilItem {
@@ -13,10 +13,11 @@ interface PerfilItem {
 }
 
 export const ProfileTable = () => {
-  const [currentPage, setCurrentPage] = useState(1);
+  const currentPage = 1;
+  // const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<PerfilItem | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -55,10 +56,10 @@ export const ProfileTable = () => {
             <UserIcon className="h-7 w-7 text-purple-600" />
             Perfiles Asociados
           </CardTitle>
-          <Button onClick={() => setIsModalOpen(true)} className="bg-purple-600 hover:bg-purple-700 text-white whitespace-nowrap">
+          {/* <Button onClick={() => setIsModalOpen(true)} className="bg-purple-600 hover:bg-purple-700 text-white whitespace-nowrap">
             <ClipboardList className="mr-2 h-4 w-4" />
             Mostrar Todo
-          </Button>
+          </Button> */}
         </div>
       </CardHeader>
 
