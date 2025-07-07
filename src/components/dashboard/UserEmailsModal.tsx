@@ -1,14 +1,15 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Dialog } from "@headlessui/react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { X } from "lucide-react";
 
 interface Correo {
   id: number;
   correo: string;
-  usuarioId: number;
+  usuarioId: number; // Asegúrate de tener este campo relacionado correctamente
 }
 
 interface UserEmailsModalProps {
@@ -18,6 +19,13 @@ interface UserEmailsModalProps {
 
 export const UserEmailsModal = ({ correos, userName }: UserEmailsModalProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const correosFiltrados = useMemo(() => {
+    return correos.filter(c =>
+      c.correo.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [search, correos]);
 
   return (
     <>
@@ -27,7 +35,7 @@ export const UserEmailsModal = ({ correos, userName }: UserEmailsModalProps) => 
         onClick={() => setIsOpen(true)}
         className="text-sm text-purple-600 border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900"
       >
-        Ver correos
+        Ver correos ({correos.length})
       </Button>
 
       <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50">
@@ -43,9 +51,20 @@ export const UserEmailsModal = ({ correos, userName }: UserEmailsModalProps) => 
               </button>
             </div>
 
-            {correos.length > 0 ? (
+            {correos.length > 0 && (
+              <div className="mb-4">
+                <Input
+                  placeholder="Buscar correo..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-10"
+                />
+              </div>
+            )}
+
+            {correosFiltrados.length > 0 ? (
               <ul className="space-y-2 max-h-60 overflow-y-auto">
-                {correos.map((correo) => (
+                {correosFiltrados.map((correo) => (
                   <li
                     key={correo.id}
                     className="p-3 border rounded-md bg-slate-50 dark:bg-slate-800"
@@ -55,11 +74,18 @@ export const UserEmailsModal = ({ correos, userName }: UserEmailsModalProps) => 
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-500">Este usuario no tiene correos registrados.</p>
+              <p className="text-sm text-slate-500">
+                {search
+                  ? 'No se encontraron resultados.'
+                  : 'Este usuario no tiene correos registrados.'}
+              </p>
             )}
 
             <div className="mt-6 text-right">
-              <Button onClick={() => setIsOpen(false)} className="bg-purple-600 hover:bg-purple-700 text-white">
+              <Button
+                onClick={() => setIsOpen(false)}
+                className="bg-purple-600 hover:bg-purple-700 text-white"
+              >
                 Cerrar
               </Button>
             </div>

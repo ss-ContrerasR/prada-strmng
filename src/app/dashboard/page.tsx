@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from "react";
 import HeaderSection from "@/components/dashboard/HeaderSection";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { UserManagementSection } from "@/components/dashboard/UserManagement/UserManagementSection";
@@ -12,7 +13,52 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { LayoutPanelLeft, CircleUserRound } from "lucide-react";
 import { ThemeProvider } from "next-themes";
 
+interface Usuario {
+  id: number;
+  usuario: string;
+  contrasena: string;
+  celular: string;
+  id_telegram: string;
+  administrator: boolean;
+  dueno: boolean;
+  cliente: boolean;
+}
+
+interface Cuenta {
+  id: number;
+  correo: string;
+  usuarios: string;
+}
+
 export default function Dashboard() {
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const userId = localStorage.getItem("userId");
+        if (!userId) throw new Error("No userId found in localStorage");
+        const res = await fetch(`http://3.135.185.205:8000/menu/${userId}`);
+        if (!res.ok) throw new Error("Error al obtener datos del servidor");
+        const data = await res.json();
+
+        setUsuarios(data.usuarios || []);
+        setCuentas(data.cuentas || []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  const totalAdministradores = usuarios.filter(u => u.administrator).length;
+  const totalCuentas = cuentas.length;
+
   return (
     <ThemeProvider attribute="class" defaultTheme="light">
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-purple-50 dark:from-slate-900 dark:to-slate-800 p-4 sm:p-6 md:p-8 transition-colors duration-300">
@@ -23,12 +69,12 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               title="Clientes con Panel"
-              value="24"
+              value={isLoading ? '...' : totalAdministradores.toString()}
               icon={<LayoutPanelLeft className="h-8 w-8 text-purple-600 dark:text-purple-400" />}
             />
             <StatCard
               title="Cuentas en el Sistema"
-              value="210"
+              value={isLoading ? '...' : totalCuentas.toString()}
               icon={<CircleUserRound className="h-8 w-8 text-blue-600 dark:text-blue-400" />}
             />
           </div>

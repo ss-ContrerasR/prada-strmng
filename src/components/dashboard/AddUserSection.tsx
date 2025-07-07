@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Cookies from 'js-cookie';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,7 +30,7 @@ export const AddUserSection = () => {
 
   useEffect(() => {
     if (feedback) {
-      const timeout = setTimeout(() => setFeedback(null), 5000);
+      const timeout = setTimeout(() => setFeedback(null), 7000);
       return () => clearTimeout(timeout);
     }
   }, [feedback]);
@@ -37,6 +38,23 @@ export const AddUserSection = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const contrasena = generatePassword();
+
+    const authCookie = Cookies.get('auth');
+    let creadorId = null;
+
+    try {
+      if (authCookie) {
+        const parsed = JSON.parse(authCookie);
+        creadorId = parsed?.user?.id;
+      }
+    } catch (err) {
+      console.error('Error leyendo cookie auth:', err);
+    }
+
+    if (!creadorId) {
+      setFeedback({ type: 'error', message: 'No se pudo obtener el ID del creador desde la sesión.' });
+      return;
+    }
 
     const roles = {
       administrador: formData.rol === 'administrador',
@@ -53,7 +71,7 @@ export const AddUserSection = () => {
       dueno: roles.dueno,
       id_telegram: formData.telegramId,
       celular: formData.telefono,
-      creador: 1,
+      creador: creadorId,
     };
 
     try {
@@ -63,15 +81,34 @@ export const AddUserSection = () => {
         body: JSON.stringify(payloadUsuario),
       });
 
-      if (!userResponse.ok) throw new Error('Error creando el usuario');
-      const userData = await userResponse.json();
+      const responseData = await userResponse.json();
+
+      if (!userResponse.ok) {
+        const errorMessage =
+          responseData?.detail
+            ? responseData.detail
+            : typeof responseData === 'string'
+              ? responseData
+              : 'Error desconocido del servidor';
+
+        console.error('Error detalle:', responseData);
+
+        setFeedback({ type: 'error', message: errorMessage });
+        return;
+      }
+
+      const userData = responseData;
 
       await Promise.all(
         correoList.map((correo) =>
           fetch('http://3.135.185.205:8000/cuentas/cuenta', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ correo, dueno: userData.id }),
+            body: JSON.stringify({
+              correo,
+              dueno: userData.id,
+              usuarios: null,
+            }),
           })
         )
       );
@@ -80,8 +117,8 @@ export const AddUserSection = () => {
       setFormData({ nombre: '', telefono: '', telegramId: '', correos: '', rol: 'cliente' });
 
     } catch (error) {
-      console.error(error);
-      setFeedback({ type: 'error', message: 'Hubo un error al crear el usuario o los correos.' });
+      console.error('Error general:', error);
+      setFeedback({ type: 'error', message: 'Hubo un error inesperado al crear el usuario o los correos.' });
     }
   };
 
@@ -96,9 +133,7 @@ export const AddUserSection = () => {
 
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6 w-full">
-          {/* Grid responsive */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {/* Nombre */}
             <motion.div whileHover={{ scale: 1.02 }} className="sm:col-span-3">
               <div className="relative">
                 <User className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
@@ -111,7 +146,6 @@ export const AddUserSection = () => {
               </div>
             </motion.div>
 
-            {/* Teléfono */}
             <motion.div whileHover={{ scale: 1.02 }}>
               <div className="relative">
                 <Phone className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
@@ -125,7 +159,6 @@ export const AddUserSection = () => {
               </div>
             </motion.div>
 
-            {/* Telegram ID */}
             <motion.div whileHover={{ scale: 1.02 }}>
               <div className="relative">
                 <Send className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
@@ -139,7 +172,6 @@ export const AddUserSection = () => {
             </motion.div>
           </div>
 
-          {/* Correos */}
           <motion.div whileHover={{ scale: 1.02 }} className="w-full">
             <div className="relative">
               <Mail className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
@@ -152,7 +184,6 @@ export const AddUserSection = () => {
             </div>
           </motion.div>
 
-          {/* Rol */}
           <motion.div whileHover={{ scale: 1.02 }} className="w-full">
             <div className="relative">
               <Shield className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
@@ -167,7 +198,6 @@ export const AddUserSection = () => {
             </div>
           </motion.div>
 
-          {/* Botón enviar */}
           <motion.div whileHover={{ scale: 1.02 }} className="w-full">
             <Button type="submit" className="w-full h-11 bg-purple-600 hover:bg-purple-700 text-white text-base">
               <PlusCircle className="mr-2 h-5 w-5" />
@@ -176,20 +206,23 @@ export const AddUserSection = () => {
           </motion.div>
         </form>
 
-        {/* Feedback */}
         {feedback && (
-          <div className={`mt-6 flex items-center gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium ${
-            feedback.type === 'success'
+          <div
+            className={`mt-6 flex items-start gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium whitespace-pre-wrap ${feedback.type === 'success'
               ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
               : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
-          }`}>
-            {feedback.type === 'success' ? <CheckCircle className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
-            {feedback.message}
+              }`}
+          >
+            {feedback.type === 'success' ? (
+              <CheckCircle className="h-5 w-5 mt-0.5" />
+            ) : (
+              <XCircle className="h-5 w-5 mt-0.5" />
+            )}
+            <span>{feedback.message}</span>
           </div>
         )}
 
-        {/* Vista previa */}
-        <div className="mt-8 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-600 overflow-x-hidden">
+        {/* <div className="mt-8 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-600 overflow-x-hidden">
           <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3 flex items-center gap-2">
             <Eye className="h-4 w-4 text-purple-600" />
             Vista previa de datos
@@ -201,7 +234,7 @@ export const AddUserSection = () => {
             <p><span className="font-medium">Correos:</span> {formData.correos || '-'}</p>
             <p><span className="font-medium">Rol:</span> {formData.rol || '-'}</p>
           </div>
-        </div>
+        </div> */}
       </CardContent>
     </Card>
   );

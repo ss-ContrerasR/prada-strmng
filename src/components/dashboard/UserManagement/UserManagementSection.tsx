@@ -1,20 +1,18 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { motion } from "framer-motion";
-import { UsuariosModal } from "@/components/dashboard/UserManagmentModal";
 import {
-  Crown,
-  User,
-  Mail,
-  Building2,
-  ClipboardList,
-  UserCheck,
-  ShieldCheck
+  Card, CardHeader, CardTitle, CardContent, CardDescription
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { motion } from 'framer-motion';
+import {
+  Mail, UserCheck, ClipboardList, RefreshCcw
 } from 'lucide-react';
+import { UsuariosModal } from '@/components/dashboard/UsuariosModal';
+import { CorreosModal } from '@/components/dashboard/CorreosModal';
+import { VerTodosLosCorreosModal } from '@/components/dashboard/ShowAllMails';
 
 interface Usuario {
   id: number;
@@ -27,46 +25,46 @@ interface Usuario {
   cliente: boolean;
 }
 
-interface Cuenta {
+interface Correo {
   id: number;
   correo: string;
   dueno: number;
 }
 
+interface CorreoConUsuarioId {
+  id: number;
+  correo: string;
+  usuarioId: number;
+}
+
 export const UserManagementSection = () => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+  const [correos, setCorreos] = useState<Correo[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [showUsuariosModal, setShowUsuariosModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<Usuario | null>(null);
+  const [showAllCorreosModal, setShowAllCorreosModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const itemsPerPage = 5;
 
-  const correos = [
-    { id: 1, correo: "correo1@example.com", usuarioId: 1 },
-    { id: 2, correo: "correo2@example.com", usuarioId: 1 },
-    { id: 3, correo: "correo3@example.com", usuarioId: 2 },
-  ];
-
-
   const fetchData = async () => {
-    const isDev = process.env.NODE_ENV === 'development';
-    const apiUrl = isDev
-      ? 'http://3.135.185.205:8000/menu/1'
-      : 'http://3.135.185.205:8000/menu/1';
-
+    setRefreshing(true);
     try {
-      const res = await fetch(apiUrl);
+      const userId = localStorage.getItem('userId');
+      if (!userId) throw new Error('No session found.');
+      const res = await fetch(`http://3.135.185.205:8000/menu/${userId}`);
       if (!res.ok) throw new Error('Error al obtener datos');
       const data = await res.json();
-
       setUsuarios(data.usuarios || []);
-      setCuentas(data.cuentas || []);
+      setCorreos(data.cuentas || []);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -74,80 +72,51 @@ export const UserManagementSection = () => {
     fetchData();
   }, []);
 
-  const filteredUsers = searchTerm
-    ? usuarios.filter(user =>
-      user.usuario.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    : usuarios;
-
-  const paginatedUsers = filteredUsers.slice(
-    currentPage * itemsPerPage,
-    (currentPage + 1) * itemsPerPage
+  const filteredUsers = usuarios.filter(u =>
+    u.usuario.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
+  const paginatedUsers = filteredUsers.slice(currentPage * itemsPerPage, (currentPage + 1) * itemsPerPage);
   const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
 
-  const correosAsociados = (userId: number) => {
-    return cuentas.filter(c => c.dueno === userId);
-  };
-
-  const UserRoleBadge = ({ dueno, cliente, administrator }: { dueno: boolean; cliente: boolean; administrator: boolean }) => (
-    <div className="flex gap-2 flex-wrap">
-      {dueno && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300 rounded-full text-sm">
-          <Crown className="h-4 w-4" />
-          Dueño
-        </span>
-      )}
-      {cliente && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-full text-sm">
-          <Building2 className="h-4 w-4" />
-          Cliente
-        </span>
-      )}
-      {administrator && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 rounded-full text-sm">
-          <ShieldCheck className="h-4 w-4" />
-          Administrador
-        </span>
-      )}
-      {!dueno && !cliente && !administrator && (
-        <span className="flex items-center gap-1 px-2 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-full text-sm">
-          <User className="h-4 w-4" />
-          Usuario
-        </span>
-      )}
-    </div>
-  );
+  const correosAsociados = (id: number): CorreoConUsuarioId[] =>
+    correos
+      .filter(c => c.dueno === id)
+      .map(c => ({
+        id: c.id,
+        correo: c.correo,
+        usuarioId: c.dueno,
+      }));
 
   return (
-    <Card className="bg-white dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 backdrop-blur-lg border shadow-xl max-w-full">
-      <CardHeader className="pb-4">
-        <div className="flex justify-between items-center flex-wrap gap-4">
-          <div>
-            <CardTitle className="text-2xl flex items-center gap-2 text-purple-700 dark:text-purple-400">
-              <UserCheck className="h-6 w-6" />
-              Gestión de Usuarios
-            </CardTitle>
-            <CardDescription className="text-slate-500 dark:text-slate-300 mt-1">
-              Administra roles, correos y accesos de usuarios
-            </CardDescription>
-          </div>
-          <Button onClick={() => setIsModalOpen(true)} className="bg-purple-600 hover:bg-purple-700 text-white">
-            <ClipboardList className="h-4 w-4 mr-2" />
-            Mostrar Todo
+    <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/40 dark:border-slate-700 shadow-xl hover:shadow-2xl transition-shadow">
+      <CardHeader className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 py-6">
+        <div>
+          <CardTitle className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+            <UserCheck className="h-6 w-6 text-purple-600" />
+            Gestión de Usuarios
+          </CardTitle>
+          <CardDescription className="text-slate-600 dark:text-slate-400">
+            Gestiona usuarios y correos
+          </CardDescription>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setShowUsuariosModal(true)} className="flex items-center gap-2">
+            <ClipboardList className="h-4 w-4" /> Mostrar Todo
+          </Button>
+          <Button variant="outline" onClick={fetchData} disabled={refreshing} className="flex items-center gap-2">
+            <RefreshCcw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Recargar
           </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <div className="relative max-w-md mx-auto">
-          <Mail className="absolute left-3 top-1.5 text-slate-400 dark:text-slate-300" />
+      <CardContent>
+        <div className="relative mb-6 max-w-xl mx-auto">
+          <Mail className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
           <Input
             placeholder="Buscar usuarios..."
-            className="pl-10"
+            className="pl-10 h-11 text-base"
             value={searchTerm}
-            onChange={(e) => {
+            onChange={e => {
               setSearchTerm(e.target.value);
               setCurrentPage(0);
             }}
@@ -155,50 +124,45 @@ export const UserManagementSection = () => {
         </div>
 
         {isLoading ? (
-          <p className="text-center text-slate-500 dark:text-slate-300">Cargando usuarios...</p>
+          <p className="text-center text-slate-600 dark:text-slate-400">Cargando...</p>
         ) : error ? (
-          <div className="text-center text-red-500">{error}</div>
+          <p className="text-center text-red-600 dark:text-red-400">{error}</p>
         ) : (
           <div className="space-y-4">
-            {paginatedUsers.map((user) => (
+            {paginatedUsers.map(u => (
               <motion.div
-                key={user.id}
                 whileHover={{ scale: 1.01 }}
-                className="p-4 bg-white dark:bg-slate-800 border dark:border-slate-700 rounded-lg shadow hover:shadow-lg"
+                key={u.id}
+                className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl shadow"
               >
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 bg-purple-100 dark:bg-purple-900 rounded-md">
-                      <User className="text-purple-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg text-slate-900 dark:text-white">{user.usuario}</h3>
-                      <p className="text-sm text-slate-500 dark:text-slate-300">
-                        Celular: {user.celular} — Telegram: {user.id_telegram}
-                      </p>
-                    </div>
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-slate-800 dark:text-white">{u.usuario}</h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                      <span>Celular:</span>{u.celular} || Telegram: {u.id_telegram}
+                    </p>
                   </div>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <UserRoleBadge dueno={user.dueno} cliente={user.cliente} administrator={user.administrator} />
-                    <Button size="sm" variant="ghost" className="text-purple-600 dark:text-purple-300">
-                      <Mail className="h-4 w-4 mr-1" />
-                      {correosAsociados(user.id).length} correo(s)
-                    </Button>
+                  <div className="flex items-center gap-4">
+                    <UserRoleBadge dueno={u.dueno} cliente={u.cliente} administrator={u.administrator} />
+                    {/* <Button size="sm" variant="ghost" onClick={() => setSelectedUser(u)} className="flex items-center gap-1">
+                      <Mail className="h-4 w-4" /> {correosAsociados(u.id).length}
+                    </Button> */}
                   </div>
                 </div>
               </motion.div>
             ))}
 
-            <div className="flex justify-between pt-4">
-              <Button
-                disabled={currentPage === 0}
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 0))}
-              >
+            <div className="flex justify-between items-center mt-6">
+              <Button variant="outline" disabled={currentPage === 0} onClick={() => setCurrentPage(p => p - 1)}>
                 Anterior
               </Button>
+              <span className="text-slate-600 dark:text-slate-400 text-sm">
+                Página {currentPage + 1} de {totalPages}
+              </span>
               <Button
+                variant="outline"
                 disabled={currentPage >= totalPages - 1}
-                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages - 1))}
+                onClick={() => setCurrentPage(p => p + 1)}
               >
                 Siguiente
               </Button>
@@ -207,12 +171,58 @@ export const UserManagementSection = () => {
         )}
       </CardContent>
 
-      <UsuariosModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        usuarios={usuarios}
-        correosAsociados={(userId) => correos.filter(c => c.usuarioId === userId)}
-      />
+      {showUsuariosModal && (
+        <UsuariosModal
+          isOpen={showUsuariosModal}
+          onClose={() => setShowUsuariosModal(false)}
+          usuarios={usuarios}
+          correosAsociados={correosAsociados}
+        />
+      )}
+
+      {selectedUser && (
+        <CorreosModal
+          isOpen={!!selectedUser}
+          onClose={() => setSelectedUser(null)}
+          usuario={selectedUser}
+          cuentas={correosAsociados(selectedUser.id).map(c => ({
+            id: c.id,
+            correo: c.correo,
+            dueno: c.usuarioId
+          }))}
+          reload={fetchData}
+        />
+      )}
+
+      {showAllCorreosModal && (
+        <VerTodosLosCorreosModal
+          isOpen={showAllCorreosModal}
+          onClose={() => setShowAllCorreosModal(false)}
+          cuentas={correos}
+        />
+      )}
     </Card>
   );
 };
+
+function UserRoleBadge({ dueno, cliente, administrator }: { dueno: boolean, cliente: boolean, administrator: boolean }) {
+  return (
+    <div className="flex gap-1">
+      {dueno && (
+        <span className="px-2 py-1 text-xs rounded bg-amber-200 text-amber-900 dark:bg-amber-500/30 dark:text-amber-300">
+          Dueño
+        </span>
+      )}
+      {cliente && (
+        <span className="px-2 py-1 text-xs rounded bg-blue-200 text-blue-900 dark:bg-blue-500/30 dark:text-blue-300">
+          Cliente
+        </span>
+      )}
+      {administrator && (
+        <span className="px-2 py-1 text-xs rounded bg-green-200 text-green-900 dark:bg-green-500/30 dark:text-green-300">
+          Admin
+        </span>
+      )}
+    </div>
+  );
+}

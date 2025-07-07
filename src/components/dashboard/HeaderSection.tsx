@@ -5,16 +5,28 @@ import { Button } from "@/components/ui/button";
 import { LogOut, Sun, Moon } from "lucide-react";
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
+import Cookies from 'js-cookie';
+import { useRouter } from 'next/navigation';
 
 export default function HeaderSection() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
+  const router = useRouter(); //  usar router para redirección
 
   useEffect(() => {
     setMounted(true);
+    const storedUsername = localStorage.getItem('username');
+    setUsername(storedUsername);
   }, []);
 
   if (!mounted) return null;
+
+  const handleLogout = () => {
+    Cookies.remove('auth'); // eliminar cookie
+    localStorage.clear();   //  limpiar datos del usuario
+    router.push('/auth/login'); //  redirigir al login
+  };
 
   return (
     <motion.div
@@ -27,11 +39,11 @@ export default function HeaderSection() {
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 leading-tight">
           Bienvenido,{" "}
           <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-            sergio_wXeREI
+            {username ?? 'Usuario'}
           </span>
         </h1>
         <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base">
-          Panel de gestión premium
+          Panel de Gestión de Cuentas
         </p>
       </div>
 
@@ -52,6 +64,7 @@ export default function HeaderSection() {
         <Button
           variant="outline"
           className="rounded-full px-4 sm:px-6 py-2 shadow-sm border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800 text-slate-700 dark:text-slate-100"
+          onClick={handleLogout}
         >
           <LogOut className="mr-2 h-4 w-4 text-purple-600 dark:text-purple-400" />
           Cerrar sesión

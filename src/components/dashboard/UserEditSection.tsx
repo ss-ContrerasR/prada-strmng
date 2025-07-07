@@ -32,15 +32,28 @@ export const UserEditSection = () => {
     const fetchUsuarios = async () => {
       setLoading(true);
       try {
-        const res = await fetch('http://3.135.185.205:8000/menu/1');
+        const userDataRaw = localStorage.getItem('userData');
+        if (!userDataRaw) throw new Error('No se encontró userData en localStorage');
+
+        const userData = JSON.parse(userDataRaw);
+        const userId = userData?.id;
+
+        if (!userId || typeof userId !== 'number') {
+          throw new Error('ID de usuario inválido');
+        }
+
+        const res = await fetch(`http://3.135.185.205:8000/menu/${userId}`);
+        if (!res.ok) throw new Error("Error al consultar usuarios");
+
         const data = await res.json();
-        setUsuarios(data.usuarios);
-      } catch (error) {
-        toast.error("Error al cargar los usuarios." + error);
+        setUsuarios(data.usuarios || []);
+      } catch (error: any) {
+        toast.error("Error al cargar los usuarios. " + error.message);
       } finally {
         setLoading(false);
       }
     };
+
     fetchUsuarios();
   }, []);
 
@@ -79,7 +92,6 @@ export const UserEditSection = () => {
     setUsuarioEncontrado({
       ...usuarioEncontrado,
       administrator: tipo === 'administrator',
-      // dueno: tipo === 'dueno',
       cliente: tipo === 'cliente',
     });
   };
@@ -93,10 +105,10 @@ export const UserEditSection = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(usuarioEncontrado),
       });
-      if (!res.ok) throw new Error('Error en el servidor');
+      if (!res.ok) throw new Error('Error al guardar en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
-    } catch (err) {
-      toast.error("Error al guardar los cambios." + err);
+    } catch (err: any) {
+      toast.error("Error al guardar los cambios. " + err.message);
     } finally {
       setSaving(false);
     }
@@ -176,11 +188,7 @@ export const UserEditSection = () => {
             <div className="mt-6 space-y-2">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Tipo de usuario</p>
               <div className="flex gap-3 flex-wrap">
-                {[
-                  { label: 'Administrador', key: 'administrator' },
-                  // { label: 'Dueño', key: 'dueno' },
-                  { label: 'Cliente', key: 'cliente' },
-                ].map(({ label, key }) => (
+                {[{ label: 'Administrador', key: 'administrator' }, { label: 'Cliente', key: 'cliente' }].map(({ label, key }) => (
                   <Button
                     key={key}
                     type="button"
@@ -194,7 +202,7 @@ export const UserEditSection = () => {
                     onClick={() => handleTipoUsuario(key as 'administrator' | 'cliente')}
                   >
                     {label}
-                  </Button>               
+                  </Button>
                 ))}
               </div>
             </div>
