@@ -66,8 +66,12 @@ export const CorreosModal = ({ isOpen, onClose, usuario, cuentas, reload }: Corr
       if (!res.ok) throw new Error(data.detail || 'Error al añadir correo');
       setNewCorreo('');
       reload();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Error desconocido');
+      }
     }
   };
 

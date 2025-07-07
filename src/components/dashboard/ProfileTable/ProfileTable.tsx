@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import {
   Card, CardHeader, CardTitle, CardContent
 } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import {
-  UserIcon, AlertTriangle, Search, Edit, ChevronLeft, ChevronRight
+  UserIcon, AlertTriangle, Search, Edit
 } from "lucide-react";
 import { Dialog } from '@headlessui/react';
 import { toast } from "sonner";
@@ -33,12 +33,12 @@ export const ProfileTable = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [currentPage, setCurrentPage] = useState(0); // <== CAMBIO: 0-indexed
+  const [currentPage, setCurrentPage] = useState(0);
   const itemsPerPage = 5;
 
   const userId = typeof window !== 'undefined' ? localStorage.getItem('userId') : null;
 
-  const fetchCuentas = async () => {
+  const fetchCuentas = useCallback(async () => {
     if (!userId) return;
     setIsLoading(true);
     try {
@@ -51,19 +51,19 @@ export const ProfileTable = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchCuentas();
-  }, []);
+  }, [fetchCuentas]);
 
   const perfilItems = useMemo<PerfilItem[]>(() =>
     cuentas.map(c => ({
       id: c.id,
       email: c.correo,
       perfiles: c.usuarios ? c.usuarios.split(',').map(s => s.trim()).filter(Boolean) : []
-    }))
-    , [cuentas]);
+    })), [cuentas]
+  );
 
   const filtered = perfilItems.filter(item =>
     item.email.toLowerCase().includes(searchTerm.toLowerCase())
@@ -94,11 +94,6 @@ export const ProfileTable = () => {
     }
   };
 
-  const handleDelete = (item: PerfilItem) => {
-    setSelectedItem(item);
-    setDeleteConfirmOpen(true);
-  };
-
   const confirmDelete = async () => {
     if (!selectedItem) return;
     setCuentas(prev => prev.filter(c => c.id !== selectedItem.id));
@@ -124,7 +119,7 @@ export const ProfileTable = () => {
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
-              setCurrentPage(0); // <== reset pagination
+              setCurrentPage(0);
             }}
           />
         </div>
@@ -174,7 +169,6 @@ export const ProfileTable = () => {
               </table>
             </div>
 
-            {/* Paginación actualizada */}
             {totalPages > 1 && (
               <div className="flex justify-between items-center mt-6">
                 <Button
@@ -260,7 +254,6 @@ export const ProfileTable = () => {
           </Dialog.Panel>
         </div>
       </Dialog>
-
 
       {/* Delete Modal */}
       <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)} className="relative z-50">

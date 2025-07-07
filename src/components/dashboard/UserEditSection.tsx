@@ -47,10 +47,12 @@ export const UserEditSection = () => {
 
         const data = await res.json();
         setUsuarios(data.usuarios || []);
-      } catch (error: any) {
-        toast.error("Error al cargar los usuarios. " + error.message);
-      } finally {
-        setLoading(false);
+      } catch (error: unknown) {
+        if (error instanceof Error) {
+          toast.error("Error al cargar los usuarios. " + error.message);
+        } else {
+          toast.error("Error desconocido al cargar los usuarios.");
+        }
       }
     };
 
@@ -107,10 +109,12 @@ export const UserEditSection = () => {
       });
       if (!res.ok) throw new Error('Error al guardar en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
-    } catch (err: any) {
-      toast.error("Error al guardar los cambios. " + err.message);
-    } finally {
-      setSaving(false);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        toast.error("Error al guardar los cambios. " + err.message);
+      } else {
+        toast.error("Error desconocido al guardar los cambios.");
+      }
     }
   };
 
