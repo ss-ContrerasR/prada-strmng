@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import Cookies from 'js-cookie';
+import { Loader2 } from 'lucide-react'; // Asegúrate de tener lucide-react instalado
 
 export default function LoginForm() {
   const [usuario, setUsuario] = useState('');
@@ -30,18 +31,15 @@ export default function LoginForm() {
 
       const data = await res.json();
 
-      // Guardar en cookies (autenticación)
       Cookies.set('auth', JSON.stringify({ user: data }), {
         path: '/',
         expires: 1,
       });
 
-      // Guardar info útil en localStorage
       localStorage.setItem('userId', String(data.id));
       localStorage.setItem('username', data.usuario);
       localStorage.setItem('userData', JSON.stringify(data));
 
-      // Redirigir al dashboard
       router.push('/dashboard');
     } catch (error) {
       toast.error((error as Error).message);
@@ -55,9 +53,21 @@ export default function LoginForm() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.8 }}
-      className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 px-4"
+      className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 px-4 relative"
     >
-      <div className="relative w-full max-w-md md:max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden">
+      {/* Overlay de Cargando */}
+      {loading && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="absolute inset-0 bg-black bg-opacity-50 z-50 flex flex-col items-center justify-center text-white space-y-4"
+        >
+          <Loader2 className="animate-spin w-8 h-8" />
+          <p className="text-lg font-semibold">Cargando...</p>
+        </motion.div>
+      )}
+
+      <div className="relative w-full max-w-md md:max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden z-10">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute -top-10 -left-10 w-32 h-32 bg-purple-400/20 rounded-full blur-3xl animate-pulse-slow" />
           <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl animate-pulse-slow delay-1000" />

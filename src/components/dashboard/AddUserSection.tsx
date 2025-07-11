@@ -101,13 +101,13 @@ export const AddUserSection = () => {
 
       await Promise.all(
         correoList.map((correo) =>
-          fetch('https://backcode.space/cuentas/cuenta', {
+          fetch('https://backcode.space/cuentas/cuenta/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               correo,
               dueno: userData.id,
-              usuarios: null,
+              usuarios: "",
             }),
           })
         )
