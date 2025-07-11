@@ -79,7 +79,7 @@ export const UsuariosModal = ({
   const handleEnviarCorreo = async () => {
     if (nuevoCorreo.trim() && correoModal !== null) {
       try {
-        const res = await fetch('http://3.135.185.205:8000/cuentas/cuenta', {
+        const res = await fetch('https://backcode.space/cuentas/cuenta', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

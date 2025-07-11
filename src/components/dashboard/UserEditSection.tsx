@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SettingsIcon } from "@/components/icons";
-import { Loader2 } from "lucide-react";
+import { SettingsIcon, RefreshCw, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -28,34 +27,33 @@ export const UserEditSection = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const fetchUsuarios = async () => {
-      setLoading(true);
-      try {
-        const userDataRaw = localStorage.getItem('userData');
-        if (!userDataRaw) throw new Error('No se encontró userData en localStorage');
+  const fetchUsuarios = async () => {
+    setLoading(true);
+    try {
+      const userDataRaw = localStorage.getItem('userData');
+      if (!userDataRaw) throw new Error('No se encontró userData en localStorage');
 
-        const userData = JSON.parse(userDataRaw);
-        const userId = userData?.id;
+      const userData = JSON.parse(userDataRaw);
+      const userId = userData?.id;
 
-        if (!userId || typeof userId !== 'number') {
-          throw new Error('ID de usuario inválido');
-        }
-
-        const res = await fetch(`http://3.135.185.205:8000/menu/${userId}`);
-        if (!res.ok) throw new Error("Error al consultar usuarios");
-
-        const data = await res.json();
-        setUsuarios(data.usuarios || []);
-      } catch (error: unknown) {
-        if (error instanceof Error) {
-          toast.error("Error al cargar los usuarios. " + error.message);
-        } else {
-          toast.error("Error desconocido al cargar los usuarios.");
-        }
+      if (!userId || typeof userId !== 'number') {
+        throw new Error('ID de usuario inválido');
       }
-    };
 
+      const res = await fetch(`https://backcode.space/menu/${userId}`);
+      if (!res.ok) throw new Error("Error al consultar usuarios");
+
+      const data = await res.json();
+      setUsuarios(data.usuarios || []);
+      toast.success("Usuarios recargados correctamente.");
+    } catch (error: any) {
+      toast.error("Error al cargar los usuarios. " + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchUsuarios();
   }, []);
 
@@ -74,6 +72,7 @@ export const UserEditSection = () => {
           u.id_telegram.toLowerCase().includes(term)
       )
       .slice(0, 5);
+
     setSugerencias(matches);
   }, [search, usuarios]);
 
@@ -102,29 +101,37 @@ export const UserEditSection = () => {
     if (!usuarioEncontrado) return;
     setSaving(true);
     try {
-      const res = await fetch(`http://3.135.185.205:8000/usuarios/${usuarioEncontrado.id}`, {
+      const res = await fetch(`https://backcode.space/usuarios/${usuarioEncontrado.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(usuarioEncontrado),
       });
       if (!res.ok) throw new Error('Error al guardar en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        toast.error("Error al guardar los cambios. " + err.message);
-      } else {
-        toast.error("Error desconocido al guardar los cambios.");
-      }
+      await fetchUsuarios(); // Refresca lista
+    } catch (err: any) {
+      toast.error("Error al guardar los cambios. " + err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200 dark:border-slate-700 shadow-xl w-full max-w-3xl mx-auto mt-6">
-      <CardHeader className="pb-4">
+      <CardHeader className="pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
           <SettingsIcon className="h-6 w-6 text-purple-600" />
           Editar Usuario
         </CardTitle>
+        <Button
+          variant="outline"
+          className="text-sm flex items-center gap-2"
+          onClick={fetchUsuarios}
+          disabled={loading}
+        >
+          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          {loading ? 'Recargando...' : 'Recargar'}
+        </Button>
       </CardHeader>
 
       <CardContent className="space-y-6 overflow-visible">

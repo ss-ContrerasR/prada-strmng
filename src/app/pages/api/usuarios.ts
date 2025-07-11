@@ -6,7 +6,7 @@ export default async function handler(
   res: NextApiResponse
 ) {
   try {
-    const response = await fetch('http://3.135.185.205:8000/menu/1');
+    const response = await fetch('https://backcode.space/menu/1');
     const data = await response.json();
     res.status(200).json(data);
   } catch (error) {

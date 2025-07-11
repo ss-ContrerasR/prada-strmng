@@ -20,11 +20,16 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://3.135.185.205:8000/login/login', {
+      const res = await fetch('https://backcode.space/login/login/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
         body: JSON.stringify({ usuario, contrasena }),
       });
+
+
 
       if (!res.ok) throw new Error('Credenciales incorrectas');
 

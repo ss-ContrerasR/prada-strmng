@@ -75,7 +75,7 @@ export const AddUserSection = () => {
     };
 
     try {
-      const userResponse = await fetch('http://3.135.185.205:8000/usuarios/', {
+      const userResponse = await fetch('https://backcode.space/usuarios/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadUsuario),
@@ -101,7 +101,7 @@ export const AddUserSection = () => {
 
       await Promise.all(
         correoList.map((correo) =>
-          fetch('http://3.135.185.205:8000/cuentas/cuenta', {
+          fetch('https://backcode.space/cuentas/cuenta', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

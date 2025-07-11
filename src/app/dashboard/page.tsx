@@ -40,7 +40,7 @@ export default function Dashboard() {
       try {
         const userId = localStorage.getItem("userId");
         if (!userId) throw new Error("No userId found in localStorage");
-        const res = await fetch(`http://3.135.185.205:8000/menu/${userId}`);
+        const res = await fetch(`https://backcode.space/menu/${userId}`);
         if (!res.ok) throw new Error("Error al obtener datos del servidor");
         const data = await res.json();
 

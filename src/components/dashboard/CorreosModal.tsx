@@ -51,7 +51,7 @@ export const CorreosModal = ({ isOpen, onClose, usuario, cuentas, reload }: Corr
     }
     setError('');
     try {
-      const res = await fetch('http://3.135.185.205:8000/cuentas/', {
+      const res = await fetch('https://backcode.space/cuentas/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

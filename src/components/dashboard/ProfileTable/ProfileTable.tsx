@@ -42,7 +42,7 @@ export const ProfileTable = () => {
     if (!userId) return;
     setIsLoading(true);
     try {
-      const res = await fetch(`http://3.135.185.205:8000/menu/${userId}`);
+      const res = await fetch(`https://backcode.space/menu/${userId}`);
       if (!res.ok) throw new Error("Error al obtener cuentas");
       const data = await res.json();
       setCuentas(data.cuentas || []);
@@ -80,7 +80,7 @@ export const ProfileTable = () => {
   const handleSaveEdit = async () => {
     if (!selectedItem) return;
     try {
-      const res = await fetch(`http://3.135.185.205:8000/cuentas/cuentas/${selectedItem.id}`, {
+      const res = await fetch(`https://backcode.space/cuentas/cuentas/${selectedItem.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usuarios: selectedItem.perfiles.join(', ') }),

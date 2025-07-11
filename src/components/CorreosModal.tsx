@@ -58,7 +58,7 @@ export const CorreosModal = ({
     }
 
     try {
-      const response = await fetch('http://3.135.185.205:8000/cuentas/', {
+      const response = await fetch('https://backcode.space/cuentas/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
