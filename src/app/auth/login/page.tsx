@@ -20,7 +20,7 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://3.135.185.205:8000/login/login', {
+      const res = await fetch('https://backcode.space/login/login/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usuario, contrasena }),
