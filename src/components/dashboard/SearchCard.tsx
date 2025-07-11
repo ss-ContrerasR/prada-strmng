@@ -17,7 +17,7 @@ import { Loader2 } from "lucide-react";
 interface Cuenta {
   id: number;
   correo: string;
-  usuarios: string; // <- directamente los nombres de usuarios
+  usuarios: string;
 }
 
 export const SearchCard = () => {
@@ -27,7 +27,6 @@ export const SearchCard = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Fetch cuentas al montar
   useEffect(() => {
     const fetchCuentas = async () => {
       try {
@@ -44,8 +43,12 @@ export const SearchCard = () => {
 
         const data = await res.json();
         setCuentas(data?.cuentas || []);
-      } catch (err: any) {
-        toast.error("Error: " + err.message);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          toast.error("Error: " + err.message);
+        } else {
+          toast.error("Ocurrió un error inesperado.");
+        }
       } finally {
         setLoading(false);
       }
@@ -54,7 +57,6 @@ export const SearchCard = () => {
     fetchCuentas();
   }, []);
 
-  // Buscar múltiples correos separados por espacio o coma
   const handleBuscar = () => {
     if (!search.trim()) {
       setResultados([]);
@@ -107,8 +109,12 @@ export const SearchCard = () => {
       setCuentas(prev => prev.filter(c => !selectedIds.includes(c.id)));
       setResultados(prev => prev.filter(c => !selectedIds.includes(c.id)));
       setSelectedIds([]);
-    } catch (err: any) {
-      toast.error("Error al eliminar cuentas: " + err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        toast.error("Error al eliminar cuentas: " + err.message);
+      } else {
+        toast.error("Error inesperado al eliminar cuentas.");
+      }
     } finally {
       setLoading(false);
     }
@@ -126,7 +132,6 @@ export const SearchCard = () => {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {/* Input de búsqueda */}
         <div className="relative group">
           <SearchIcon className="absolute left-3 top-3 h-5 w-5 text-slate-400 dark:text-slate-300 group-focus-within:text-purple-500" />
           <Input
@@ -137,7 +142,6 @@ export const SearchCard = () => {
           />
         </div>
 
-        {/* Botones */}
         <div className="flex flex-col sm:flex-row gap-2 justify-between items-stretch sm:items-center w-full">
           <Button
             onClick={handleBuscar}
@@ -162,7 +166,6 @@ export const SearchCard = () => {
               onClick={seleccionarTodos}
               className="w-full sm:w-auto bg-gray-500 hover:bg-gray-600 text-white shadow-sm"
             >
-              {/* Texto diferente según tamaño de pantalla */}
               <span className="block sm:hidden">
                 {selectedIds.length === resultados.length ? "Deseleccionar" : "Seleccionar"}
               </span>
@@ -173,8 +176,6 @@ export const SearchCard = () => {
           )}
         </div>
 
-
-        {/* Resultados */}
         {resultados.length > 0 && (
           <div className="space-y-4 max-h-[300px] overflow-y-auto mt-4">
             {resultados.map((cuenta) => (
@@ -186,9 +187,6 @@ export const SearchCard = () => {
                   <p className="text-sm font-medium text-slate-800 dark:text-white break-words">
                     📧 {cuenta.correo}
                   </p>
-                  {/* <p className="text-xs text-slate-600 dark:text-slate-300 break-words">
-                    Dueños: {cuenta.usuarios || "Ninguno"}
-                  </p> */}
                 </div>
                 <input
                   type="checkbox"
@@ -201,10 +199,9 @@ export const SearchCard = () => {
           </div>
         )}
 
-        {/* Sin resultados */}
         {resultados.length === 0 && search.trim() && !loading && (
           <p className="text-slate-500 dark:text-slate-400 text-sm text-center mt-4">
-            No se encontraron resultados para <strong>"{search}"</strong>.
+            No se encontraron resultados para <strong>{search}</strong>.
           </p>
         )}
       </CardContent>
