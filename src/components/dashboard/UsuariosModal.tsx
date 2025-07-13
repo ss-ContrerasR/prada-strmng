@@ -171,7 +171,7 @@ export const UsuariosModal = ({ isOpen, onClose, usuarios }: UsuariosModalProps)
                   <th className="px-4 py-2 text-left">Usuario</th>
                   <th className="px-4 py-2 text-center">Rol</th>
                   <th className="px-4 py-2 text-center">Correos</th>
-                  <th className="px-4 py-2 text-center">Acciones</th>
+                  {/* <th className="px-4 py-2 text-center">Acciones</th> */}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -190,7 +190,7 @@ export const UsuariosModal = ({ isOpen, onClose, usuarios }: UsuariosModalProps)
                         <UserEmailsModal userId={u.id} userName={u.usuario} />
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           onClick={() => setCorreoModal(u.id)}
                         >
                           <Plus className="h-4 w-4 mr-1" />
@@ -198,14 +198,14 @@ export const UsuariosModal = ({ isOpen, onClose, usuarios }: UsuariosModalProps)
                         </Button>
                       </div>
                     </td>
-                    <td className="px-4 py-2 text-center space-x-2">
+                    {/* <td className="px-4 py-2 text-center space-x-2">
                       <Button size="icon" variant="ghost">
                         <ShieldCheck className="h-5 w-5" />
                       </Button>
                       <Button size="icon" variant="ghost">
                         <ShieldOff className="h-5 w-5" />
                       </Button>
-                    </td>
+                    </td> */}
                   </tr>
                 ))}
               </tbody>

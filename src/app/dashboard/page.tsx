@@ -85,7 +85,10 @@ export default function Dashboard() {
             <div className="flex flex-col space-y-6 lg:flex-1 lg:max-w-[66%]">
               <AddUserSection />
               <UserManagementSection />
-              <ProfileTable />
+              
+              {/* Perfiles asociados */}
+              {/* <ProfileTable /> */}
+
               {/* <ResellersSection /> */}
             </div>
 
