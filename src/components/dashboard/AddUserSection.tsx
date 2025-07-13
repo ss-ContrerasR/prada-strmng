@@ -130,43 +130,47 @@ export const AddUserSection = () => {
   }, [search, authUserId]);
 
   const handleAssign = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedUser) return toast.error('Selecciona un usuario.');
+  e.preventDefault();
+  if (!selectedUser) return toast.error('Selecciona un usuario.');
 
-    setLoading(true);
-    const list = correos.trim().split(/\s+/).filter(email => email.includes('@'));
+  setLoading(true);
+  const list = correos
+    .trim()
+    .split(/\s+/)
+    .filter(email => email.includes('@'))
+    .map(email => email.toLowerCase()); // ✅ Convertir cada correo a minúsculas
 
-    if (list.length === 0) {
-      toast.error('Ingresa al menos un correo válido');
-      setLoading(false);
-      return;
-    }
+  if (list.length === 0) {
+    toast.error('Ingresa al menos un correo válido');
+    setLoading(false);
+    return;
+  }
 
-    try {
-      await Promise.all(
-        list.map(correo =>
-          fetch('https://backcode.space/cuentas/cuenta/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              correo,
-              dueno: selectedUser.id,
-              usuarios: ''
-            })
-          }).then(r => {
-            if (!r.ok) throw new Error(correo);
+  try {
+    await Promise.all(
+      list.map(correo =>
+        fetch('https://backcode.space/cuentas/cuenta/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            correo,
+            dueno: selectedUser.id,
+            usuarios: ''
           })
-        )
-      );
-      toast.success(`${list.length} correo(s) asignados correctamente.`);
-      setCorreos('');
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Error desconocido al crear usuario';
-      toast.error(errorMsg);
-    } finally {
-      setLoading(false);
-    }
-  };
+        }).then(r => {
+          if (!r.ok) throw new Error(correo);
+        })
+      )
+    );
+    toast.success(`${list.length} correo(s) asignados correctamente.`);
+    setCorreos('');
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Error desconocido al crear usuario';
+    toast.error(errorMsg);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="space-y-10">
