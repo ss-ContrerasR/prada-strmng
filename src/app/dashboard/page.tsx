@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import HeaderSection from "@/components/dashboard/HeaderSection";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { UserManagementSection } from "@/components/dashboard/UserManagement/UserManagementSection";
-import { ProfileTable } from "@/components/dashboard/ProfileTable/ProfileTable";
+// import { ProfileTable } from "@/components/dashboard/ProfileTable/ProfileTable";
 import { SearchCard } from "@/components/dashboard/SearchCard";
 import { AddUserSection } from "@/components/dashboard/AddUserSection";
 import { UserEditSection } from "@/components/dashboard/UserEditSection";
