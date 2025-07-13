@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
 import { motion } from 'framer-motion';
 import {
-  User, Phone, Send, PlusCircle, Mail, X
+  Phone, Send, PlusCircle, Mail, X
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -27,11 +27,11 @@ interface Usuario {
 
 export const AddUserSection = () => {
   // Sección 1: Agregar usuario
-  const [formData, setFormData] = useState({ 
-    nombre: '', 
-    telefono: '', 
-    telegramId: '', 
-    rol: 'cliente' 
+  const [formData, setFormData] = useState({
+    nombre: '',
+    telefono: '',
+    telegramId: '',
+    rol: 'cliente'
   });
 
   const crearUsuario = async (e: React.FormEvent) => {
@@ -42,7 +42,7 @@ export const AddUserSection = () => {
       const parsed = JSON.parse(authCookie || '{}');
       creadorId = parsed.user?.id || 0;
     } catch { }
-    
+
     // Generar contraseña y preparar payload con campos opcionales
     const contrasena = generatePassword();
     const payload = {
@@ -55,23 +55,24 @@ export const AddUserSection = () => {
       celular: formData.telefono || "",        // Enviar string vacío si no hay valor
       creador: creadorId
     };
-    
+
     try {
       const res = await fetch('https://backcode.space/usuarios/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      
+
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.detail || 'Error al crear usuario');
       }
-      
+
       toast.success('Usuario creado correctamente.');
       setFormData({ nombre: '', telefono: '', telegramId: '', rol: 'cliente' });
-    } catch (err: any) {
-      toast.error(err.message || 'Error desconocido al crear usuario');
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : 'Error desconocido al crear usuario';
+      toast.error(errorMsg);
     }
   };
 
@@ -102,7 +103,7 @@ export const AddUserSection = () => {
   // Buscar usuarios
   useEffect(() => {
     if (!authUserId) return;
-    
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
       if (search.trim()) {
@@ -131,10 +132,10 @@ export const AddUserSection = () => {
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUser) return toast.error('Selecciona un usuario.');
-    
+
     setLoading(true);
     const list = correos.trim().split(/\s+/).filter(email => email.includes('@'));
-    
+
     if (list.length === 0) {
       toast.error('Ingresa al menos un correo válido');
       setLoading(false);
@@ -147,10 +148,10 @@ export const AddUserSection = () => {
           fetch('https://backcode.space/cuentas/cuenta/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-              correo, 
-              dueno: selectedUser.id, 
-              usuarios: '' 
+            body: JSON.stringify({
+              correo,
+              dueno: selectedUser.id,
+              usuarios: ''
             })
           }).then(r => {
             if (!r.ok) throw new Error(correo);
@@ -159,8 +160,9 @@ export const AddUserSection = () => {
       );
       toast.success(`${list.length} correo(s) asignados correctamente.`);
       setCorreos('');
-    } catch (err: any) {
-      toast.error(`Error asignando correo: ${err.message}`);
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : 'Error desconocido al crear usuario';
+      toast.error(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -226,7 +228,7 @@ export const AddUserSection = () => {
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 Seleccionar usuario
               </label>
-              
+
               {/* Buscador avanzado */}
               <div className="relative" ref={searchRef}>
                 {selectedUser ? (
@@ -264,7 +266,7 @@ export const AddUserSection = () => {
                       onFocus={() => setIsSearchFocused(true)}
                       className="w-full"
                     />
-                    
+
                     {isSearchFocused && search && (
                       <motion.div
                         initial={{ opacity: 0, y: -10 }}
