@@ -75,14 +75,9 @@ function Dashboard() {
   const totalAdministradores = usuarios.filter((u) => u.administrator).length;
   const totalCuentas = cuentas.length;
 
-  const filtered = usuarios
-    .filter(
-      (u) =>
-        u.usuario.toLowerCase().includes(search.toLowerCase()) ||
-        u.celular?.includes(search) ||
-        u.id_telegram?.toLowerCase().includes(search)
-    )
-    .sort((a, b) => a.usuario.localeCompare(b.usuario));
+  const cuentasFiltradas = cuentas
+    .filter((c) => c.correo.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => a.correo.localeCompare(b.correo));
 
   return (
     <ThemeProvider attribute="class" defaultTheme="light">
@@ -112,13 +107,11 @@ function Dashboard() {
 
           {/* Contenido principal */}
           <div className="flex flex-col lg:flex-row lg:space-x-6 gap-6">
-            {/* Sección principal */}
             <div className="flex flex-col space-y-6 lg:flex-1 lg:max-w-[66%]">
               <AddUserSection />
               <UserManagementSection />
             </div>
 
-            {/* Sidebar */}
             <div className="flex flex-col space-y-6 lg:flex-1 lg:max-w-[34%]">
               <SearchCard />
               <UserEditSection />
@@ -138,16 +131,16 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Modal de usuarios */}
+      {/* Modal de correos */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
-            <DialogTitle>Lista de Usuarios</DialogTitle>
+            <DialogTitle>Correos en el Sistema</DialogTitle>
           </DialogHeader>
 
           <div className="mb-4">
             <Input
-              placeholder="Buscar por nombre, teléfono o telegram"
+              placeholder="Buscar por correo"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -157,39 +150,25 @@ function Dashboard() {
             <table className="w-full text-sm border rounded overflow-hidden">
               <thead className="bg-gray-100 dark:bg-slate-800">
                 <tr>
-                  <th className="text-left p-2">Nombre</th>
-                  <th className="text-left p-2">Teléfono</th>
-                  <th className="text-left p-2">Telegram</th>
-                  <th className="text-left p-2">Roles</th>
+                  <th className="text-left p-2">Correo</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 ? (
+                {isLoading ? (
                   <tr>
-                    <td colSpan={4} className="text-center p-4">
-                      No se encontraron usuarios.
-                    </td>
+                    <td className="text-center p-4">Cargando cuentas...</td>
+                  </tr>
+                ) : cuentasFiltradas.length === 0 ? (
+                  <tr>
+                    <td className="text-center p-4">No se encontraron cuentas.</td>
                   </tr>
                 ) : (
-                  filtered.slice(0, 10).map((u) => (
+                  cuentasFiltradas.map((cuenta) => (
                     <tr
-                      key={u.id}
+                      key={cuenta.id}
                       className="hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
                     >
-                      <td className="p-2 font-medium">{u.usuario}</td>
-                      <td className="p-2">{u.celular || '—'}</td>
-                      <td className="p-2">{u.id_telegram || '—'}</td>
-                      <td className="p-2">
-                        {u.dueno && (
-                          <span className="text-amber-600 mr-2">Dueño</span>
-                        )}
-                        {u.cliente && (
-                          <span className="text-blue-600 mr-2">Cliente</span>
-                        )}
-                        {u.administrator && (
-                          <span className="text-green-600">Admin</span>
-                        )}
-                      </td>
+                      <td className="p-2 font-medium">{cuenta.correo}</td>
                     </tr>
                   ))
                 )}
