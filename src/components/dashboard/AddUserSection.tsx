@@ -90,46 +90,40 @@ export const AddUserSection = () => {
             ? userData.detail
             : typeof userData === 'string'
               ? userData
-              : 'Error desconocido del servidor';
+              : 'Error desconocido al crear usuario';
 
         setFeedback({ type: 'error', message: errorMessage });
-        return;
+        return; // No continuar si el usuario no se creó
       }
 
-      // Paso 2: Crear los correos
-      const correoResults = await Promise.allSettled(
-        correoList.map((correo) =>
-          fetch('https://backcode.space/cuentas/cuenta/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              correo,
-              dueno: userData.id,
-              usuarios: "",
-            }),
-          })
-        )
-      );
+      // Crear correos si el usuario fue creado exitosamente
+      const erroresCorreos: string[] = [];
 
-      const fallos = correoResults.filter(
-        res =>
-          res.status === 'rejected' ||
-          (res.status === 'fulfilled' && !res.value.ok)
-      );
-
-      if (fallos.length > 0) {
-        await fetch(`https://backcode.space/usuarios/${userData.id}/`, {
-          method: 'DELETE',
+      for (const correo of correoList) {
+        const correoResponse = await fetch('https://backcode.space/cuentas/cuenta/', {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            correo,
+            dueno: userData.id,
+            usuarios: "",
+          }),
         });
 
+        if (!correoResponse.ok) {
+          erroresCorreos.push(correo);
+        }
+      }
+
+      if (erroresCorreos.length > 0) {
         setFeedback({
           type: 'error',
-          message: 'Uno o más correos fallaron. Usuario eliminado para evitar inconsistencias.',
+          message: `Usuario creado, pero fallaron los siguientes correos:\n${erroresCorreos.join(', ')}`,
         });
         return;
       }
 
+      // Todo correcto
       setFeedback({ type: 'success', message: 'Usuario y correos creados correctamente.' });
       setFormData({ nombre: '', telefono: '', telegramId: '', correos: '', rol: 'cliente' });
 
@@ -225,11 +219,10 @@ export const AddUserSection = () => {
 
         {feedback && (
           <div
-            className={`mt-6 flex items-start gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium whitespace-pre-wrap ${
-              feedback.type === 'success'
-                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
-                : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
-            }`}
+            className={`mt-6 flex items-start gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium whitespace-pre-wrap ${feedback.type === 'success'
+              ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+              : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+              }`}
           >
             {feedback.type === 'success' ? (
               <CheckCircle className="h-5 w-5 mt-0.5" />
