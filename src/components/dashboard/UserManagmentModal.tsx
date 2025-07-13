@@ -40,7 +40,6 @@ export const UsuariosModal = ({
   isOpen,
   onClose,
   usuarios,
-  correosAsociados,
 }: UsuariosModalProps) => {
   const [filtro, setFiltro] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
