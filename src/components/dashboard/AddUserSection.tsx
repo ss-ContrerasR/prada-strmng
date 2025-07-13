@@ -75,31 +75,29 @@ export const AddUserSection = () => {
     };
 
     try {
+      // Paso 1: Crear usuario
       const userResponse = await fetch('https://backcode.space/usuarios/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadUsuario),
       });
 
-      const responseData = await userResponse.json();
+      const userData = await userResponse.json();
 
       if (!userResponse.ok) {
         const errorMessage =
-          responseData?.detail
-            ? responseData.detail
-            : typeof responseData === 'string'
-              ? responseData
+          userData?.detail
+            ? userData.detail
+            : typeof userData === 'string'
+              ? userData
               : 'Error desconocido del servidor';
-
-        console.error('Error detalle:', responseData);
 
         setFeedback({ type: 'error', message: errorMessage });
         return;
       }
 
-      const userData = responseData;
-
-      await Promise.all(
+      // Paso 2: Crear los correos
+      const correoResults = await Promise.allSettled(
         correoList.map((correo) =>
           fetch('https://backcode.space/cuentas/cuenta/', {
             method: 'POST',
@@ -112,6 +110,25 @@ export const AddUserSection = () => {
           })
         )
       );
+
+      const fallos = correoResults.filter(
+        res =>
+          res.status === 'rejected' ||
+          (res.status === 'fulfilled' && !res.value.ok)
+      );
+
+      if (fallos.length > 0) {
+        await fetch(`https://backcode.space/usuarios/${userData.id}/`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        setFeedback({
+          type: 'error',
+          message: 'Uno o más correos fallaron. Usuario eliminado para evitar inconsistencias.',
+        });
+        return;
+      }
 
       setFeedback({ type: 'success', message: 'Usuario y correos creados correctamente.' });
       setFormData({ nombre: '', telefono: '', telegramId: '', correos: '', rol: 'cliente' });
@@ -208,10 +225,11 @@ export const AddUserSection = () => {
 
         {feedback && (
           <div
-            className={`mt-6 flex items-start gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium whitespace-pre-wrap ${feedback.type === 'success'
-              ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
-              : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
-              }`}
+            className={`mt-6 flex items-start gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium whitespace-pre-wrap ${
+              feedback.type === 'success'
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+            }`}
           >
             {feedback.type === 'success' ? (
               <CheckCircle className="h-5 w-5 mt-0.5" />
@@ -221,20 +239,6 @@ export const AddUserSection = () => {
             <span>{feedback.message}</span>
           </div>
         )}
-
-        {/* <div className="mt-8 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-600 overflow-x-hidden">
-          <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3 flex items-center gap-2">
-            <Eye className="h-4 w-4 text-purple-600" />
-            Vista previa de datos
-          </h3>
-          <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300 break-words whitespace-pre-wrap">
-            <p><span className="font-medium">Nombre:</span> {formData.nombre || '-'}</p>
-            <p><span className="font-medium">Teléfono:</span> {formData.telefono || '-'}</p>
-            <p><span className="font-medium">Telegram ID:</span> {formData.telegramId || '-'}</p>
-            <p><span className="font-medium">Correos:</span> {formData.correos || '-'}</p>
-            <p><span className="font-medium">Rol:</span> {formData.rol || '-'}</p>
-          </div>
-        </div> */}
       </CardContent>
     </Card>
   );
