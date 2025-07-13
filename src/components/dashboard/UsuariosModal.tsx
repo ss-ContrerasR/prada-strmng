@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { UserEmailsModal } from "./UserEmailsModal";
 import { Toast } from "@/components/ui/Toast";
+import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select";
 
 interface Usuario {
   id: number;
@@ -24,86 +25,95 @@ interface Usuario {
   administrator: boolean;
 }
 
-interface Correo {
-  id: number;
-  correo: string;
-  usuarioId: number;
+interface CuentaResponse {
+  status: string;
+  creadas: { id: number; correo: string }[];
+  omitidas: { id: number; correo: string }[];
 }
 
 interface UsuariosModalProps {
   isOpen: boolean;
   onClose: () => void;
   usuarios: Usuario[];
-  correosAsociados: (userId: number) => Correo[];
+  correosAsociados?: (id: number) => { id: number; correo: string; usuarioId: number }[];
 }
 
-export const UsuariosModal = ({
-  isOpen,
-  onClose,
-  usuarios,
-  correosAsociados,
-}: UsuariosModalProps) => {
+export const UsuariosModal = ({ isOpen, onClose, usuarios }: UsuariosModalProps) => {
   const [filtro, setFiltro] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
   const [correoModal, setCorreoModal] = useState<null | number>(null);
   const [nuevoCorreo, setNuevoCorreo] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const [toast, setToast] = useState<{
-    show: boolean;
-    type: 'success' | 'error';
-    message: string;
-  }>({ show: false, type: 'success', message: '' });
+  const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error'; message: string }>(
+    { show: false, type: 'success', message: '' }
+  );
 
   const showToast = (type: 'success' | 'error', message: string) => {
     setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 3000);
+    setTimeout(() => setToast(prev => ({ ...prev, show: false })), 3000);
   };
 
   const usuariosFiltrados = usuarios.filter((u) => {
-    const matchBusqueda = u.usuario
-      .toLowerCase()
-      .includes(busqueda.toLowerCase());
+    const matchBusqueda = u.usuario.toLowerCase().includes(busqueda.toLowerCase());
     const matchFiltro =
       filtro === "todos"
         ? true
         : filtro === "dueno"
-        ? u.dueno
-        : filtro === "cliente"
-        ? u.cliente
-        : u.administrator;
+          ? u.dueno
+          : filtro === "cliente"
+            ? u.cliente
+            : u.administrator;
     return matchBusqueda && matchFiltro;
   });
 
+  const totalPages = Math.ceil(usuariosFiltrados.length / itemsPerPage);
+  const usuariosPaginados = usuariosFiltrados.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
   const handleEnviarCorreo = async () => {
     if (nuevoCorreo.trim() && correoModal !== null) {
+      const correoNormalizado = nuevoCorreo.trim().replace(/\s+/g, " ");
+
       try {
         const res = await fetch('https://backcode.space/cuentas/cuenta', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            correo: nuevoCorreo.trim(),
+            correo: correoNormalizado,
             dueno: correoModal,
-            usuarios: "", // debe ser string vacío, no null
-          }),
+            usuarios: []
+          })
         });
 
         if (!res.ok) {
-          const error = await res.json();
-          console.error("Respuesta del servidor:", error);
-          showToast('error', 'Error al guardar el/los correos');
-          return;
+          const errorText = await res.text();
+          throw new Error(errorText || "Error desconocido");
         }
 
-        showToast('success', 'Correo(s) guardado(s) correctamente');
+        const data: CuentaResponse = await res.json();
+
+        const creados = data.creadas.map((c) => c.correo).join(', ');
+        const omitidos = data.omitidas.map((o) => o.correo).join(', ');
+
+        if (creados && omitidos) {
+          showToast('success', `Creados: ${creados}. Omitidos: ${omitidos}`);
+        } else if (creados) {
+          showToast('success', `Creados: ${creados}`);
+        } else if (omitidos) {
+          showToast('error', `Omitidos: ${omitidos}`);
+        } else {
+          showToast('error', 'No se crearon cuentas.');
+        }
+
         setNuevoCorreo('');
         setCorreoModal(null);
       } catch (err) {
-        console.error('Error:', err);
-        showToast('error', 'Ocurrió un error inesperado');
+        console.error("Error al guardar correo:", err);
+        showToast('error', 'Error al guardar el correo');
       }
     }
   };
@@ -113,6 +123,7 @@ export const UsuariosModal = ({
       <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40" />
       <div className="fixed inset-0 flex items-center justify-center p-4 overflow-auto z-50">
         <Dialog.Panel className="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-xl shadow-xl p-6">
+          {/* Encabezado */}
           <div className="flex justify-between items-start mb-6 flex-wrap gap-4">
             <Dialog.Title className="text-xl font-bold flex items-center gap-2">
               <ClipboardList className="h-5 w-5 text-purple-600" />
@@ -136,93 +147,126 @@ export const UsuariosModal = ({
                 <option value="cliente">Clientes</option>
                 <option value="administrator">Administradores</option>
               </select>
+              <Select onValueChange={(value) => setItemsPerPage(parseInt(value))}>
+                <SelectTrigger className="w-28 text-sm">
+                  <span>{itemsPerPage} por página</span>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                </SelectContent>
+              </Select>
               <Button variant="ghost" onClick={onClose}>
                 <X className="h-6 w-6" />
               </Button>
             </div>
           </div>
 
-          <table className="w-full table-auto text-sm">
-            <thead className="bg-slate-100 dark:bg-slate-800">
-              <tr>
-                <th className="px-4 py-2 text-left">Usuario</th>
-                <th className="px-4 py-2 text-center">Rol</th>
-                <th className="px-4 py-2 text-center">Correos</th>
-                <th className="px-4 py-2 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {usuariosFiltrados.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
-                  <td className="px-4 py-2">{u.usuario}</td>
-                  <td className="px-4 py-2 text-center">
-                    <div className="flex justify-center gap-2">
-                      {u.dueno && <BadgeCheck className="text-green-500" />}
-                      {u.cliente && <Briefcase className="text-blue-500" />}
-                      {u.administrator && (
-                        <ShieldCheck className="text-purple-500" />
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2 text-center">
-                    <div className="space-y-1">
-                      <UserEmailsModal
-                        userName={u.usuario}
-                        correos={correosAsociados(u.id)}
-                      />
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setCorreoModal(u.id)}
-                      >
-                        <Plus className="h-4 w-4 mr-1" />
-                        Añadir correo
-                      </Button>
-                    </div>
-                  </td>
-                  <td className="px-4 py-2 text-center space-x-2">
-                    <Button size="icon" variant="ghost">
-                      <ShieldCheck className="h-5 w-5" />
-                    </Button>
-                    <Button size="icon" variant="ghost">
-                      <ShieldOff className="h-5 w-5" />
-                    </Button>
-                  </td>
+          {/* Tabla */}
+          <div className="overflow-auto max-h-[500px] rounded-md border">
+            <table className="w-full table-auto text-sm">
+              <thead className="bg-slate-100 dark:bg-slate-800">
+                <tr>
+                  <th className="px-4 py-2 text-left">Usuario</th>
+                  <th className="px-4 py-2 text-center">Rol</th>
+                  <th className="px-4 py-2 text-center">Correos</th>
+                  <th className="px-4 py-2 text-center">Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y">
+                {usuariosPaginados.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td className="px-4 py-2">{u.usuario}</td>
+                    <td className="px-4 py-2 text-center">
+                      <div className="flex justify-center gap-2">
+                        {u.dueno && <BadgeCheck className="text-green-500" />}
+                        {u.cliente && <Briefcase className="text-blue-500" />}
+                        {u.administrator && <ShieldCheck className="text-purple-500" />}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2 text-center">
+                      <div className="space-y-1">
+                        <UserEmailsModal userId={u.id} userName={u.usuario} />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setCorreoModal(u.id)}
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Añadir correo
+                        </Button>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2 text-center space-x-2">
+                      <Button size="icon" variant="ghost">
+                        <ShieldCheck className="h-5 w-5" />
+                      </Button>
+                      <Button size="icon" variant="ghost">
+                        <ShieldOff className="h-5 w-5" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
+          {/* Paginación */}
+          <div className="flex justify-center mt-4 gap-2">
+            {[...Array(totalPages)].map((_, i) => (
+              <Button
+                key={i}
+                size="sm"
+                variant={currentPage === i + 1 ? "default" : "outline"}
+                onClick={() => setCurrentPage(i + 1)}
+              >
+                {i + 1}
+              </Button>
+            ))}
+          </div>
+
+          {/* Modal de correos */}
           {correoModal !== null && (
-            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-lg w-full max-w-md relative">
-                <Button
-                  size="icon"
-                  variant="ghost"
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-md p-6 rounded-2xl shadow-2xl relative border border-slate-200 dark:border-slate-700 space-y-4">
+                <button
                   onClick={() => setCorreoModal(null)}
-                  className="absolute top-3 right-3"
+                  className="absolute top-4 right-4 text-slate-500 hover:text-red-500 transition"
                 >
-                  <X className="h-5 w-5" />
-                </Button>
-                <h3 className="text-lg font-semibold mb-3">Añadir correo</h3>
+                  <X className="w-5 h-5" />
+                </button>
+
+                <h2 className="text-xl font-bold text-slate-800 dark:text-white">
+                  Añadir correos al usuario
+                </h2>
+
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Ingresa uno o más correos separados por espacios. Ejemplo:{" "}
+                  <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-xs">
+                    ejemplo@mail.com example@dominio.com
+                  </code>
+                </p>
+
                 <textarea
                   value={nuevoCorreo}
                   onChange={(e) => setNuevoCorreo(e.target.value)}
-                  rows={4}
-                  className="w-full rounded-md p-2 mb-4 dark:bg-slate-900"
-                  placeholder="Correo electrónico..."
+                  rows={5}
+                  placeholder="correo1@dominio.com correo2@otro.com"
+                  className="w-full resize-y min-h-[120px] rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
+
                 <Button
-                  className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+                  className="w-full bg-purple-600 hover:bg-purple-700 text-white text-sm"
                   onClick={handleEnviarCorreo}
+                  disabled={nuevoCorreo.trim() === ""}
                 >
-                  Guardar correo
+                  Guardar correos
                 </Button>
               </div>
             </div>
           )}
 
-          {/* Toast de éxito o error */}
           <Toast show={toast.show} type={toast.type} message={toast.message} />
         </Dialog.Panel>
       </div>
