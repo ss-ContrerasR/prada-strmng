@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog } from "@headlessui/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -191,7 +191,7 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
                                 alert("Cuenta eliminada.");
                                 fetchCorreos();
                               } catch (error) {
-                                alert("Error al eliminar cuenta.");
+                                alert("Error al eliminar cuenta." + error);
                               }
                             }}
                           >
