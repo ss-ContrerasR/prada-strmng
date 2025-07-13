@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Cookies from 'js-cookie';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+// import { motion } from 'framer-motion';
 import {
-  User, Phone, Send, Mail, PlusCircle,
-  Shield, CheckCircle, XCircle
+  Mail, PlusCircle
 } from 'lucide-react';
 
 const generatePassword = (length = 12) => {
@@ -17,222 +17,198 @@ const generatePassword = (length = 12) => {
   return Array.from({ length }, () => charset[Math.floor(Math.random() * charset.length)]).join('');
 };
 
-export const AddUserSection = () => {
-  const [formData, setFormData] = useState({
-    nombre: '',
-    telefono: '',
-    telegramId: '',
-    correos: '',
-    rol: 'cliente',
+interface Usuario {
+  id: number;
+  usuario: string;
+  celular: string;
+  id_telegram: string;
+}
+
+export default function AddUserSection() {
+  const [nuevoUsuario, setNuevoUsuario] = useState({
+    nombre: '', telefono: '', telegramId: '', rol: 'cliente',
   });
+  const [correos, setCorreos] = useState('');
+  const [search, setSearch] = useState('');
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [duenoId, setDuenoId] = useState<number | null>(null);
 
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const usuarioId = typeof window !== 'undefined'
+    ? JSON.parse(Cookies.get('auth') || '{}').user?.id
+    : null;
 
+  // Buscar usuarios por endpoint GET
   useEffect(() => {
-    if (feedback) {
-      const timeout = setTimeout(() => setFeedback(null), 7000);
-      return () => clearTimeout(timeout);
-    }
-  }, [feedback]);
+    if (!search.trim() || !usuarioId) return setUsuarios([]);
+    fetch(`https://backcode.space/menu/${usuarioId}`)
+      .then(r => r.json())
+      .then(d => setUsuarios(
+        d.usuarios.filter((u: Usuario) =>
+          u.usuario.toLowerCase().includes(search.toLowerCase())
+         || u.celular.includes(search)
+         || u.id_telegram.includes(search)
+        )
+      ))
+      .catch(() => toast.error('Error cargando usuarios'));
+  }, [search, usuarioId]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const crearUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
-    const contrasena = generatePassword();
+    if (!usuarioId) return toast.error('No hay sesión activa');
 
-    const authCookie = Cookies.get('auth');
-    let creadorId = null;
-
-    try {
-      if (authCookie) {
-        const parsed = JSON.parse(authCookie);
-        creadorId = parsed?.user?.id;
-      }
-    } catch (err) {
-      console.error('Error leyendo cookie auth:', err);
-    }
-
-    if (!creadorId) {
-      setFeedback({ type: 'error', message: 'No se pudo obtener el ID del creador desde la sesión.' });
-      return;
-    }
-
+    const password = generatePassword();
     const roles = {
-      administrador: formData.rol === 'administrador',
-      cliente: formData.rol === 'cliente',
-      dueno: formData.rol === 'dueno',
+      administrator: nuevoUsuario.rol === 'administrador',
+      cliente: nuevoUsuario.rol === 'cliente',
+      dueno: nuevoUsuario.rol === 'dueno',
     };
-
-    const correoList = formData.correos.trim().split(/\s+/);
-    const payloadUsuario = {
-      usuario: formData.nombre,
-      contrasena,
-      administrator: roles.administrador,
-      cliente: roles.cliente,
-      dueno: roles.dueno,
-      id_telegram: formData.telegramId,
-      celular: formData.telefono,
-      creador: creadorId,
+    const payload = {
+      usuario: nuevoUsuario.nombre,
+      contrasena: password,
+      ...roles,
+      id_telegram: nuevoUsuario.telegramId,
+      celular: nuevoUsuario.telefono,
+      creador: usuarioId,
     };
 
     try {
-      // Paso 1: Crear usuario
-      const userResponse = await fetch('https://backcode.space/usuarios/', {
+      const res = await fetch('https://backcode.space/usuarios/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payloadUsuario),
+        body: JSON.stringify(payload),
       });
+      const data = await res.json();
 
-      const userData = await userResponse.json();
+      if (!res.ok) return toast.error(data?.detail || 'Error creando usuario');
 
-      if (!userResponse.ok) {
-        const errorMessage =
-          userData?.detail
-            ? userData.detail
-            : typeof userData === 'string'
-              ? userData
-              : 'Error desconocido al crear usuario';
+      toast.success('Usuario creado correctamente');
+      setNuevoUsuario({ nombre: '', telefono: '', telegramId: '', rol: 'cliente' });
+    } catch {
+      toast.error('Error inesperado al crear usuario');
+    }
+  };
 
-        setFeedback({ type: 'error', message: errorMessage });
-        return; // No continuar si el usuario no se creó
-      }
+  const asignarCorreos = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!duenoId) return toast.error('Selecciona un usuario primero');
 
-      // Crear correos si el usuario fue creado exitosamente
-      const erroresCorreos: string[] = [];
+    const lista = correos.trim().split(/\s+/);
+    const fallos: string[] = [];
 
-      for (const correo of correoList) {
-        const correoResponse = await fetch('https://backcode.space/cuentas/cuenta/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            correo,
-            dueno: userData.id,
-            usuarios: "",
-          }),
-        });
+    await Promise.all(lista.map(async correo => {
+      const res = await fetch('https://backcode.space/cuentas/cuenta/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, dueno: duenoId, usuarios: '' }),
+      });
+      if (!res.ok) fallos.push(correo);
+    }));
 
-        if (!correoResponse.ok) {
-          erroresCorreos.push(correo);
-        }
-      }
-
-      if (erroresCorreos.length > 0) {
-        setFeedback({
-          type: 'error',
-          message: `Usuario creado, pero fallaron los siguientes correos:\n${erroresCorreos.join(', ')}`,
-        });
-        return;
-      }
-
-      // Todo correcto
-      setFeedback({ type: 'success', message: 'Usuario y correos creados correctamente.' });
-      setFormData({ nombre: '', telefono: '', telegramId: '', correos: '', rol: 'cliente' });
-
-    } catch (error) {
-      console.error('Error general:', error);
-      setFeedback({ type: 'error', message: 'Hubo un error inesperado al crear el usuario o los correos.' });
+    if (fallos.length > 0) toast.error(`No se asignaron: ${fallos.join(', ')}`);
+    else {
+      toast.success('Correos asignados correctamente');
+      setCorreos('');
+      setSearch('');
+      setDuenoId(null);
+      setUsuarios([]);
     }
   };
 
   return (
-    <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/40 dark:border-slate-700 shadow-xl hover:shadow-2xl transition-shadow">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
-          <PlusCircle className="h-7 w-7 text-purple-600" />
-          Agregar Nuevo Usuario
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6 w-full">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <motion.div whileHover={{ scale: 1.02 }} className="sm:col-span-3">
-              <div className="relative">
-                <User className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
-                <Input
-                  placeholder="Nombre completo"
-                  className="pl-10 h-11 w-full text-base"
-                  value={formData.nombre}
-                  onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                />
-              </div>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.02 }}>
-              <div className="relative">
-                <Phone className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
-                <Input
-                  placeholder="# Whatsapp"
-                  type="tel"
-                  className="pl-10 h-11 w-full text-base"
-                  value={formData.telefono}
-                  onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                />
-              </div>
-            </motion.div>
-
-            <motion.div whileHover={{ scale: 1.02 }}>
-              <div className="relative">
-                <Send className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
-                <Input
-                  placeholder="ID Telegram"
-                  className="pl-10 h-11 w-full text-base"
-                  value={formData.telegramId}
-                  onChange={(e) => setFormData({ ...formData, telegramId: e.target.value })}
-                />
-              </div>
-            </motion.div>
-          </div>
-
-          <motion.div whileHover={{ scale: 1.02 }} className="w-full">
-            <div className="relative">
-              <Mail className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
-              <Textarea
-                placeholder="Correos (separados por espacios)"
-                className="pl-10 pt-3 h-28 resize-y text-base w-full"
-                value={formData.correos}
-                onChange={(e) => setFormData({ ...formData, correos: e.target.value })}
+    <div className="space-y-8 mx-auto max-w-3xl p-4">
+      {/* Crear usuario */}
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <PlusCircle className="text-purple-600" />
+            Crear Usuario
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={crearUsuario} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Input
+                placeholder="Nombre completo"
+                value={nuevoUsuario.nombre}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setNuevoUsuario(prev => ({ ...prev, nombre: e.target.value }))}
+                required
+              />
+              <Input
+                placeholder="Teléfono"
+                type="tel"
+                value={nuevoUsuario.telefono}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setNuevoUsuario(prev => ({ ...prev, telefono: e.target.value }))}
+                required
+              />
+              <Input
+                placeholder="ID Telegram"
+                value={nuevoUsuario.telegramId}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setNuevoUsuario(prev => ({ ...prev, telegramId: e.target.value }))}
               />
             </div>
-          </motion.div>
 
-          <motion.div whileHover={{ scale: 1.02 }} className="w-full">
-            <div className="relative">
-              <Shield className="absolute left-3 top-3.5 h-5 w-5 text-slate-400 dark:text-slate-500" />
-              <select
-                value={formData.rol}
-                onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
-                className="pl-10 h-11 w-full text-base rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500/30"
-              >
-                <option value="cliente">Cliente</option>
-                <option value="administrador">Administrador</option>
-              </select>
-            </div>
-          </motion.div>
+            <select
+              value={nuevoUsuario.rol}
+              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                setNuevoUsuario(prev => ({ ...prev, rol: e.target.value }))}
+              className="w-full border rounded px-3 py-2 dark:bg-slate-800"
+            >
+              <option value="cliente">Cliente</option>
+              <option value="administrador">Administrador</option>
+              <option value="dueno">Dueño</option>
+            </select>
 
-          <motion.div whileHover={{ scale: 1.02 }} className="w-full">
-            <Button type="submit" className="w-full h-11 bg-purple-600 hover:bg-purple-700 text-white text-base">
-              <PlusCircle className="mr-2 h-5 w-5" />
-              Agregar Usuario
+            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white">
+              Guardar Usuario
             </Button>
-          </motion.div>
-        </form>
+          </form>
+        </CardContent>
+      </Card>
 
-        {feedback && (
-          <div
-            className={`mt-6 flex items-start gap-2 px-4 py-3 rounded-md transition-all text-sm font-medium whitespace-pre-wrap ${feedback.type === 'success'
-              ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
-              : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
-              }`}
-          >
-            {feedback.type === 'success' ? (
-              <CheckCircle className="h-5 w-5 mt-0.5" />
-            ) : (
-              <XCircle className="h-5 w-5 mt-0.5" />
+      {/* Asignar correos */}
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <Mail className="text-purple-600" />
+            Asignar Correos
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={asignarCorreos} className="space-y-4">
+            <Input
+              placeholder="Busca usuario (nombre, teléfono o Telegram)"
+              value={search}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
+            />
+            {usuarios.length > 0 && (
+              <select
+                className="w-full border rounded px-3 py-2 dark:bg-slate-800"
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setDuenoId(Number(e.target.value))}
+                value={duenoId ?? ''}
+              >
+                <option value="">Selecciona un usuario</option>
+                {usuarios.map(u => (
+                  <option key={u.id} value={u.id}>
+                    {u.usuario} • {u.celular} • @{u.id_telegram}
+                  </option>
+                ))}
+              </select>
             )}
-            <span>{feedback.message}</span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+            <Textarea
+              placeholder="Correos separados por espacios"
+              value={correos}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCorreos(e.target.value)}
+              className="h-28 dark:bg-slate-800"
+            />
+            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white">
+              Guardar Correos
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
-};
+}

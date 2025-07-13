@@ -6,7 +6,7 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { UserManagementSection } from "@/components/dashboard/UserManagement/UserManagementSection";
 // import { ProfileTable } from "@/components/dashboard/ProfileTable/ProfileTable";
 import { SearchCard } from "@/components/dashboard/SearchCard";
-import { AddUserSection } from "@/components/dashboard/AddUserSection";
+import AddUserSection from "@/components/dashboard/AddUserSection";
 import { UserEditSection } from "@/components/dashboard/UserEditSection";
 import { PlatformKeyItem } from "@/components/dashboard/PlatformKeyItem";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
