@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
@@ -8,13 +8,26 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import Cookies from 'js-cookie';
-import { Loader2 } from 'lucide-react'; // Asegúrate de tener lucide-react instalado
+import { Loader2 } from 'lucide-react';
 
 export default function LoginForm() {
   const [usuario, setUsuario] = useState('');
   const [contrasena, setContrasena] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  // Al cargar el componente, intenta recuperar usuario/contraseña si se guardaron
+  useEffect(() => {
+    const savedUsuario = localStorage.getItem('rememberedUsuario');
+    const savedContrasena = localStorage.getItem('rememberedContrasena');
+
+    if (savedUsuario && savedContrasena) {
+      setUsuario(savedUsuario);
+      setContrasena(savedContrasena);
+      setRememberMe(true);
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,6 +44,7 @@ export default function LoginForm() {
 
       const data = await res.json();
 
+      // Guardar en cookie y localStorage
       Cookies.set('auth', JSON.stringify({ user: data }), {
         path: '/',
         expires: 1,
@@ -39,6 +53,15 @@ export default function LoginForm() {
       localStorage.setItem('userId', String(data.id));
       localStorage.setItem('username', data.usuario);
       localStorage.setItem('userData', JSON.stringify(data));
+
+      // Si "Recuérdame" está marcado, guardar usuario y contraseña
+      if (rememberMe) {
+        localStorage.setItem('rememberedUsuario', usuario);
+        localStorage.setItem('rememberedContrasena', contrasena);
+      } else {
+        localStorage.removeItem('rememberedUsuario');
+        localStorage.removeItem('rememberedContrasena');
+      }
 
       router.push('/dashboard');
     } catch (error) {
@@ -55,7 +78,6 @@ export default function LoginForm() {
       transition={{ duration: 0.8 }}
       className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 px-4 relative"
     >
-      {/* Overlay de Cargando */}
       {loading && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -68,11 +90,6 @@ export default function LoginForm() {
       )}
 
       <div className="relative w-full max-w-md md:max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden z-10">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-10 -left-10 w-32 h-32 bg-purple-400/20 rounded-full blur-3xl animate-pulse-slow" />
-          <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl animate-pulse-slow delay-1000" />
-        </div>
-
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -114,6 +131,19 @@ export default function LoginForm() {
                 onChange={(e) => setContrasena(e.target.value)}
                 required
               />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="rememberMe"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500"
+              />
+              <label htmlFor="rememberMe" className="text-sm text-slate-600">
+                Recuérdame
+              </label>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4">

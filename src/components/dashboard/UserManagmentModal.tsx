@@ -55,10 +55,10 @@ export const UsuariosModal = ({
       filtro === "todos"
         ? true
         : filtro === "dueno"
-        ? u.dueno
-        : filtro === "cliente"
-        ? u.cliente
-        : u.administrator;
+          ? u.dueno
+          : filtro === "cliente"
+            ? u.cliente
+            : u.administrator;
     return matchBusqueda && matchFiltro;
   });
 
@@ -127,9 +127,10 @@ export const UsuariosModal = ({
                   <td className="px-4 py-2 text-center">
                     <div className="space-y-1">
                       <UserEmailsModal
+                        userId={u.id}
                         userName={u.usuario}
-                        correos={correosAsociados(u.id)}
                       />
+
                       <Button
                         size="sm"
                         variant="ghost"
