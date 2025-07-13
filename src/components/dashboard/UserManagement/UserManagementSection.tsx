@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Card, CardHeader, CardTitle, CardContent, CardDescription,
 } from '@/components/ui/card';
@@ -24,28 +24,20 @@ interface Usuario {
   cliente: boolean;
 }
 
-interface Correo {
-  id: number;
-  correo: string;
-  dueno: number;
-}
-
 interface Props {
   userId?: number | string | null;
 }
 
 export const UserManagementSection = ({ userId }: Props) => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [correos, setCorreos] = useState<Correo[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [showUsuariosModal, setShowUsuariosModal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
   const [visibleCount, setVisibleCount] = useState(10);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setRefreshing(true);
     setIsLoading(true);
     setError('');
@@ -59,18 +51,18 @@ export const UserManagementSection = ({ userId }: Props) => {
       if (!res.ok) throw new Error(`Error al obtener datos: ${res.status}`);
       const data = await res.json();
       setUsuarios(data.usuarios || []);
-      setCorreos(data.cuentas || []);
+      // Se eliminó setCorreos porque no se usa
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchData();
-  }, [userId]);
+  }, [fetchData]);
 
   const filtered = usuarios.filter(u =>
     u.usuario.toLowerCase().includes(searchTerm.toLowerCase()) ||

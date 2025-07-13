@@ -1,17 +1,32 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import HeaderSection from "@/components/dashboard/HeaderSection";
-import { StatCard } from "@/components/dashboard/StatCard";
-import { UserManagementSection } from "@/components/dashboard/UserManagement/UserManagementSection";
-// import { ProfileTable } from "@/components/dashboard/ProfileTable/ProfileTable";
-import { SearchCard } from "@/components/dashboard/SearchCard";
-import { AddUserSection } from "@/components/dashboard/AddUserSection";
-import { UserEditSection } from "@/components/dashboard/UserEditSection";
-import { PlatformKeyItem } from "@/components/dashboard/PlatformKeyItem";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { LayoutPanelLeft, CircleUserRound } from "lucide-react";
-import { ThemeProvider } from "next-themes";
+import { useEffect, useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import HeaderSection from '@/components/dashboard/HeaderSection';
+import { StatCard } from '@/components/dashboard/StatCard';
+import { AddUserSection } from '@/components/dashboard/AddUserSection';
+import { UserManagementSection } from '@/components/dashboard/UserManagement/UserManagementSection';
+import { SearchCard } from '@/components/dashboard/SearchCard';
+import { UserEditSection } from '@/components/dashboard/UserEditSection';
+import { PlatformKeyItem } from '@/components/dashboard/PlatformKeyItem';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from '@/components/ui/card';
+import {
+  LayoutPanelLeft,
+  CircleUserRound,
+} from 'lucide-react';
+import { ThemeProvider } from 'next-themes';
 
 interface Usuario {
   id: number;
@@ -30,20 +45,21 @@ interface Cuenta {
   usuarios: string;
 }
 
-export default function Dashboard() {
+function Dashboard() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const userId = localStorage.getItem("userId");
-        if (!userId) throw new Error("No userId found in localStorage");
+        const userId = localStorage.getItem('userId');
+        if (!userId) throw new Error('No userId found in localStorage');
         const res = await fetch(`https://backcode.space/menu/${userId}`);
-        if (!res.ok) throw new Error("Error al obtener datos del servidor");
+        if (!res.ok) throw new Error('Error al obtener datos del servidor');
         const data = await res.json();
-
         setUsuarios(data.usuarios || []);
         setCuentas(data.cuentas || []);
       } catch (err) {
@@ -56,8 +72,17 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
-  const totalAdministradores = usuarios.filter(u => u.administrator).length;
+  const totalAdministradores = usuarios.filter((u) => u.administrator).length;
   const totalCuentas = cuentas.length;
+
+  const filtered = usuarios
+    .filter(
+      (u) =>
+        u.usuario.toLowerCase().includes(search.toLowerCase()) ||
+        u.celular?.includes(search) ||
+        u.id_telegram?.toLowerCase().includes(search)
+    )
+    .sort((a, b) => a.usuario.localeCompare(b.usuario));
 
   return (
     <ThemeProvider attribute="class" defaultTheme="light">
@@ -70,13 +95,19 @@ export default function Dashboard() {
             <StatCard
               title="Clientes con Panel"
               value={isLoading ? '...' : totalAdministradores.toString()}
-              icon={<LayoutPanelLeft className="h-8 w-8 text-purple-600 dark:text-purple-400" />}
+              icon={
+                <LayoutPanelLeft className="h-8 w-8 text-purple-600 dark:text-purple-400" />
+              }
             />
-            <StatCard
-              title="Cuentas en el Sistema"
-              value={isLoading ? '...' : totalCuentas.toString()}
-              icon={<CircleUserRound className="h-8 w-8 text-blue-600 dark:text-blue-400" />}
-            />
+            <div onClick={() => setModalOpen(true)} className="cursor-pointer">
+              <StatCard
+                title="Cuentas en el Sistema"
+                value={isLoading ? '...' : totalCuentas.toString()}
+                icon={
+                  <CircleUserRound className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                }
+              />
+            </div>
           </div>
 
           {/* Contenido principal */}
@@ -85,11 +116,6 @@ export default function Dashboard() {
             <div className="flex flex-col space-y-6 lg:flex-1 lg:max-w-[66%]">
               <AddUserSection />
               <UserManagementSection />
-              
-              {/* Perfiles asociados */}
-              {/* <ProfileTable /> */}
-
-              {/* <ResellersSection /> */}
             </div>
 
             {/* Sidebar */}
@@ -111,6 +137,69 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Modal de usuarios */}
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>Lista de Usuarios</DialogTitle>
+          </DialogHeader>
+
+          <div className="mb-4">
+            <Input
+              placeholder="Buscar por nombre, teléfono o telegram"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <ScrollArea className="h-[60vh] pr-2">
+            <table className="w-full text-sm border rounded overflow-hidden">
+              <thead className="bg-gray-100 dark:bg-slate-800">
+                <tr>
+                  <th className="text-left p-2">Nombre</th>
+                  <th className="text-left p-2">Teléfono</th>
+                  <th className="text-left p-2">Telegram</th>
+                  <th className="text-left p-2">Roles</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="text-center p-4">
+                      No se encontraron usuarios.
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.slice(0, 10).map((u) => (
+                    <tr
+                      key={u.id}
+                      className="hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <td className="p-2 font-medium">{u.usuario}</td>
+                      <td className="p-2">{u.celular || '—'}</td>
+                      <td className="p-2">{u.id_telegram || '—'}</td>
+                      <td className="p-2">
+                        {u.dueno && (
+                          <span className="text-amber-600 mr-2">Dueño</span>
+                        )}
+                        {u.cliente && (
+                          <span className="text-blue-600 mr-2">Cliente</span>
+                        )}
+                        {u.administrator && (
+                          <span className="text-green-600">Admin</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </ThemeProvider>
   );
 }
+
+export default Dashboard;
