@@ -1,16 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Cookies from 'js-cookie';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
-// import { motion } from 'framer-motion';
+import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
+import { motion } from 'framer-motion';
 import {
-  Mail, PlusCircle
+  User, Phone, Send, PlusCircle, Mail, X
 } from 'lucide-react';
+import { toast } from 'sonner';
 
 const generatePassword = (length = 12) => {
   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()';
@@ -24,191 +25,323 @@ interface Usuario {
   id_telegram: string;
 }
 
-export default function AddUserSection() {
-  const [nuevoUsuario, setNuevoUsuario] = useState({
-    nombre: '', telefono: '', telegramId: '', rol: 'cliente',
+export const AddUserSection = () => {
+  // Sección 1: Agregar usuario
+  const [formData, setFormData] = useState({ 
+    nombre: '', 
+    telefono: '', 
+    telegramId: '', 
+    rol: 'cliente' 
   });
-  const [correos, setCorreos] = useState('');
-  const [search, setSearch] = useState('');
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [duenoId, setDuenoId] = useState<number | null>(null);
-
-  const usuarioId = typeof window !== 'undefined'
-    ? JSON.parse(Cookies.get('auth') || '{}').user?.id
-    : null;
-
-  // Buscar usuarios por endpoint GET
-  useEffect(() => {
-    if (!search.trim() || !usuarioId) return setUsuarios([]);
-    fetch(`https://backcode.space/menu/${usuarioId}`)
-      .then(r => r.json())
-      .then(d => setUsuarios(
-        d.usuarios.filter((u: Usuario) =>
-          u.usuario.toLowerCase().includes(search.toLowerCase())
-         || u.celular.includes(search)
-         || u.id_telegram.includes(search)
-        )
-      ))
-      .catch(() => toast.error('Error cargando usuarios'));
-  }, [search, usuarioId]);
 
   const crearUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!usuarioId) return toast.error('No hay sesión activa');
-
-    const password = generatePassword();
-    const roles = {
-      administrator: nuevoUsuario.rol === 'administrador',
-      cliente: nuevoUsuario.rol === 'cliente',
-      dueno: nuevoUsuario.rol === 'dueno',
-    };
+    const authCookie = Cookies.get('auth');
+    let creadorId = 0;
+    try {
+      const parsed = JSON.parse(authCookie || '{}');
+      creadorId = parsed.user?.id || 0;
+    } catch { }
+    
+    // Generar contraseña y preparar payload con campos opcionales
+    const contrasena = generatePassword();
     const payload = {
-      usuario: nuevoUsuario.nombre,
-      contrasena: password,
-      ...roles,
-      id_telegram: nuevoUsuario.telegramId,
-      celular: nuevoUsuario.telefono,
-      creador: usuarioId,
+      usuario: formData.nombre,
+      contrasena,
+      administrator: formData.rol === 'administrador',
+      cliente: formData.rol === 'cliente',
+      dueno: formData.rol === 'dueno',
+      id_telegram: formData.telegramId || "",  // Enviar string vacío si no hay valor
+      celular: formData.telefono || "",        // Enviar string vacío si no hay valor
+      creador: creadorId
     };
-
+    
     try {
       const res = await fetch('https://backcode.space/usuarios/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-
-      if (!res.ok) return toast.error(data?.detail || 'Error creando usuario');
-
-      toast.success('Usuario creado correctamente');
-      setNuevoUsuario({ nombre: '', telefono: '', telegramId: '', rol: 'cliente' });
-    } catch {
-      toast.error('Error inesperado al crear usuario');
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Error al crear usuario');
+      }
+      
+      toast.success('Usuario creado correctamente.');
+      setFormData({ nombre: '', telefono: '', telegramId: '', rol: 'cliente' });
+    } catch (err: any) {
+      toast.error(err.message || 'Error desconocido al crear usuario');
     }
   };
 
-  const asignarCorreos = async (e: React.FormEvent) => {
+  // Sección 2: Asignar correos - Mejoras radicales en buscador
+  const [search, setSearch] = useState('');
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [selectedUser, setSelectedUser] = useState<Usuario | null>(null);
+  const [correos, setCorreos] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const authUserId = typeof window !== 'undefined'
+    ? JSON.parse(Cookies.get('auth') || '{}').user?.id
+    : null;
+
+  // Manejar clic fuera del buscador
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setIsSearchFocused(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Buscar usuarios
+  useEffect(() => {
+    if (!authUserId) return;
+    
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      if (search.trim()) {
+        fetch(`https://backcode.space/menu/${authUserId}`, { signal: controller.signal })
+          .then(res => res.json())
+          .then(data => {
+            const matches = (data.usuarios || []).filter((u: Usuario) =>
+              u.usuario.toLowerCase().includes(search.toLowerCase()) ||
+              (u.celular || '').includes(search) ||
+              (u.id_telegram || '').toLowerCase().includes(search.toLowerCase())
+            ).slice(0, 10);
+            setUsuarios(matches);
+          })
+          .catch(console.error);
+      } else {
+        setUsuarios([]);
+      }
+    }, 300); // Debounce de 300ms
+
+    return () => {
+      controller.abort();
+      clearTimeout(timeoutId);
+    };
+  }, [search, authUserId]);
+
+  const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!duenoId) return toast.error('Selecciona un usuario primero');
+    if (!selectedUser) return toast.error('Selecciona un usuario.');
+    
+    setLoading(true);
+    const list = correos.trim().split(/\s+/).filter(email => email.includes('@'));
+    
+    if (list.length === 0) {
+      toast.error('Ingresa al menos un correo válido');
+      setLoading(false);
+      return;
+    }
 
-    const lista = correos.trim().split(/\s+/);
-    const fallos: string[] = [];
-
-    await Promise.all(lista.map(async correo => {
-      const res = await fetch('https://backcode.space/cuentas/cuenta/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ correo, dueno: duenoId, usuarios: '' }),
-      });
-      if (!res.ok) fallos.push(correo);
-    }));
-
-    if (fallos.length > 0) toast.error(`No se asignaron: ${fallos.join(', ')}`);
-    else {
-      toast.success('Correos asignados correctamente');
+    try {
+      await Promise.all(
+        list.map(correo =>
+          fetch('https://backcode.space/cuentas/cuenta/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              correo, 
+              dueno: selectedUser.id, 
+              usuarios: '' 
+            })
+          }).then(r => {
+            if (!r.ok) throw new Error(correo);
+          })
+        )
+      );
+      toast.success(`${list.length} correo(s) asignados correctamente.`);
       setCorreos('');
-      setSearch('');
-      setDuenoId(null);
-      setUsuarios([]);
+    } catch (err: any) {
+      toast.error(`Error asignando correo: ${err.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-8 mx-auto max-w-3xl p-4">
-      {/* Crear usuario */}
-      <Card className="shadow-lg">
+    <div className="space-y-10">
+      {/* SECCIÓN 1: Crear Usuario */}
+      <Card className="bg-white/80 dark:bg-slate-900/80 border shadow-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <PlusCircle className="text-purple-600" />
-            Crear Usuario
+            <PlusCircle className="text-purple-600" /> Crear Usuario
           </CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={crearUsuario} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <Input
-                placeholder="Nombre completo"
-                value={nuevoUsuario.nombre}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setNuevoUsuario(prev => ({ ...prev, nombre: e.target.value }))}
+                placeholder="Nombre completo *"
+                value={formData.nombre}
                 required
+                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
               />
               <Input
-                placeholder="Teléfono"
-                type="tel"
-                value={nuevoUsuario.telefono}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setNuevoUsuario(prev => ({ ...prev, telefono: e.target.value }))}
-                required
+                placeholder="Teléfono (opcional)"
+                value={formData.telefono}
+                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
               />
               <Input
-                placeholder="ID Telegram"
-                value={nuevoUsuario.telegramId}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setNuevoUsuario(prev => ({ ...prev, telegramId: e.target.value }))}
+                placeholder="Telegram ID (opcional)"
+                value={formData.telegramId}
+                onChange={(e) => setFormData({ ...formData, telegramId: e.target.value })}
               />
+              <Select
+                value={formData.rol}
+                onValueChange={(v) => setFormData({ ...formData, rol: v })}
+              >
+                <SelectTrigger className="w-full">Rol: {formData.rol}</SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cliente">Cliente</SelectItem>
+                  <SelectItem value="administrador">Administrador</SelectItem>
+                  <SelectItem value="dueno">Dueño</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-
-            <select
-              value={nuevoUsuario.rol}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                setNuevoUsuario(prev => ({ ...prev, rol: e.target.value }))}
-              className="w-full border rounded px-3 py-2 dark:bg-slate-800"
-            >
-              <option value="cliente">Cliente</option>
-              <option value="administrador">Administrador</option>
-              <option value="dueno">Dueño</option>
-            </select>
-
-            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white">
-              Guardar Usuario
+            <Button className="w-full bg-purple-600 text-white hover:bg-purple-700" type="submit">
+              Crear Usuario
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      {/* Asignar correos */}
-      <Card className="shadow-lg">
+      {/* SECCIÓN 2: Asignar Correos - Buscador mejorado */}
+      <Card className="bg-white/80 dark:bg-slate-900/80 border shadow-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <Mail className="text-purple-600" />
-            Asignar Correos
+            <Mail className="text-purple-600" /> Asignar Correos
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={asignarCorreos} className="space-y-4">
-            <Input
-              placeholder="Busca usuario (nombre, teléfono o Telegram)"
-              value={search}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-            />
-            {usuarios.length > 0 && (
-              <select
-                className="w-full border rounded px-3 py-2 dark:bg-slate-800"
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setDuenoId(Number(e.target.value))}
-                value={duenoId ?? ''}
-              >
-                <option value="">Selecciona un usuario</option>
-                {usuarios.map(u => (
-                  <option key={u.id} value={u.id}>
-                    {u.usuario} • {u.celular} • @{u.id_telegram}
-                  </option>
-                ))}
-              </select>
-            )}
-            <Textarea
-              placeholder="Correos separados por espacios"
-              value={correos}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCorreos(e.target.value)}
-              className="h-28 dark:bg-slate-800"
-            />
-            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white">
-              Guardar Correos
+          <form onSubmit={handleAssign} className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                Seleccionar usuario
+              </label>
+              
+              {/* Buscador avanzado */}
+              <div className="relative" ref={searchRef}>
+                {selectedUser ? (
+                  <div className="flex items-center justify-between p-3 border rounded-lg bg-slate-50 dark:bg-slate-800">
+                    <div>
+                      <p className="font-medium">{selectedUser.usuario}</p>
+                      <div className="flex gap-2 text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        {selectedUser.celular && (
+                          <span className="flex items-center">
+                            <Phone className="h-4 w-4 mr-1" /> {selectedUser.celular}
+                          </span>
+                        )}
+                        {selectedUser.id_telegram && (
+                          <span className="flex items-center">
+                            <Send className="h-4 w-4 mr-1" /> @{selectedUser.id_telegram}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-slate-500 hover:text-red-500"
+                      onClick={() => setSelectedUser(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <Input
+                      placeholder="Buscar por nombre, teléfono o telegram..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      onFocus={() => setIsSearchFocused(true)}
+                      className="w-full"
+                    />
+                    
+                    {isSearchFocused && search && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="absolute z-10 w-full mt-2 bg-white dark:bg-slate-800 border rounded-lg shadow-lg max-h-60 overflow-auto"
+                      >
+                        {usuarios.length > 0 ? (
+                          usuarios.map(u => (
+                            <div
+                              key={u.id}
+                              className="p-3 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                              onClick={() => {
+                                setSelectedUser(u);
+                                setIsSearchFocused(false);
+                              }}
+                            >
+                              <p className="font-medium">{u.usuario}</p>
+                              <div className="flex gap-2 text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                {u.celular && (
+                                  <span className="flex items-center">
+                                    <Phone className="h-4 w-4 mr-1" /> {u.celular}
+                                  </span>
+                                )}
+                                {u.id_telegram && (
+                                  <span className="flex items-center">
+                                    <Send className="h-4 w-4 mr-1" /> @{u.id_telegram}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-3 text-center text-slate-500 dark:text-slate-400">
+                            Sin resultados
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                Correos a asignar (separados por espacios)
+              </label>
+              <Textarea
+                placeholder="ejemplo1@gmail.com ejemplo2@hotmail.com"
+                value={correos}
+                required
+                className="min-h-[120px]"
+                onChange={(e) => setCorreos(e.target.value)}
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Se asignarán {correos.trim() ? correos.trim().split(/\s+/).length : 0} correos
+              </p>
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full bg-purple-600 text-white hover:bg-purple-700"
+              disabled={loading || !selectedUser || !correos.trim()}
+            >
+              {loading ? (
+                <span className="flex items-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Asignando...
+                </span>
+              ) : 'Asignar Correos'}
             </Button>
           </form>
         </CardContent>
       </Card>
     </div>
   );
-}
+};
