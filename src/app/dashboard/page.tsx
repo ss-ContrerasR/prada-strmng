@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -25,8 +26,10 @@ import {
 import {
   LayoutPanelLeft,
   CircleUserRound,
-} from 'lucide-react';
+  RefreshCw,
+} from 'lucide-react'; // Añadimos RefreshCw
 import { ThemeProvider } from 'next-themes';
+import { Button } from '@/components/ui/button'; // Añadimos Button
 
 interface Usuario {
   id: number;
@@ -49,28 +52,37 @@ function Dashboard() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false); // Nuevo estado para el spinner
   const [modalOpen, setModalOpen] = useState(false);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const userId = localStorage.getItem('userId');
-        if (!userId) throw new Error('No userId found in localStorage');
-        const res = await fetch(`https://backcode.space/menu/${userId}`);
-        if (!res.ok) throw new Error('Error al obtener datos del servidor');
-        const data = await res.json();
-        setUsuarios(data.usuarios || []);
-        setCuentas(data.cuentas || []);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const fetchData = async () => {
+    try {
+      setIsLoading(true);
+      const userId = localStorage.getItem('userId');
+      if (!userId) throw new Error('No userId found in localStorage');
+      const res = await fetch(`https://backcode.space/menu/${userId}`);
+      if (!res.ok) throw new Error('Error al obtener datos del servidor');
+      const data = await res.json();
+      setUsuarios(data.usuarios || []);
+      setCuentas(data.cuentas || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  };
 
+  useEffect(() => {
     fetchData();
   }, []);
+
+  // Función para manejar la recarga
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    fetchData();
+  };
 
   const totalAdministradores = usuarios.filter((u) => u.administrator).length;
   const totalCuentas = cuentas.length;
@@ -85,23 +97,25 @@ function Dashboard() {
         <div className="max-w-7xl mx-auto space-y-8">
           <HeaderSection />
 
-          {/* Estadísticas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              title="Clientes con Panel"
-              value={isLoading ? '...' : totalAdministradores.toString()}
-              icon={
-                <LayoutPanelLeft className="h-8 w-8 text-purple-600 dark:text-purple-400" />
-              }
-            />
-            <div onClick={() => setModalOpen(true)} className="cursor-pointer">
+          {/* Sección de estadísticas con botón de recarga */}
+          <div className="flex justify-between items-center">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 flex-1">
               <StatCard
-                title="Cuentas en el Sistema"
-                value={isLoading ? '...' : totalCuentas.toString()}
+                title="Clientes con Panel"
+                value={isLoading ? '...' : totalAdministradores.toString()}
                 icon={
-                  <CircleUserRound className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                  <LayoutPanelLeft className="h-8 w-8 text-purple-600 dark:text-purple-400" />
                 }
               />
+              <div onClick={() => setModalOpen(true)} className="cursor-pointer">
+                <StatCard
+                  title="Cuentas en el Sistema"
+                  value={isLoading ? '...' : totalCuentas.toString()}
+                  icon={
+                    <CircleUserRound className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                  }
+                />
+              </div>
             </div>
           </div>
 
@@ -136,14 +150,30 @@ function Dashboard() {
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>Correos en el Sistema</DialogTitle>
+            <DialogDescription>Lista de correos vinculados a tu usuario</DialogDescription>
           </DialogHeader>
 
-          <div className="mb-4">
+          <div className="flex flex-col sm:flex-row gap-3 mb-4">
             <Input
-              placeholder="Buscar por correo"
+              placeholder="Buscar por correo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              className="flex-grow"
             />
+            <Button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              variant="default"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isRefreshing ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              Recargar
+            </Button>
           </div>
 
           <ScrollArea className="h-[60vh] pr-2">

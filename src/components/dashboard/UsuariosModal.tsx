@@ -188,14 +188,14 @@ export const UsuariosModal = ({ isOpen, onClose, usuarios }: UsuariosModalProps)
                     <td className="px-4 py-2 text-center">
                       <div className="space-y-1">
                         <UserEmailsModal userId={u.id} userName={u.usuario} />
-                        <Button
+                        {/* <Button
                           size="sm"
                           variant="secondary"
                           onClick={() => setCorreoModal(u.id)}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Añadir correo
-                        </Button>
+                        </Button> */}
                       </div>
                     </td>
                     {/* <td className="px-4 py-2 text-center space-x-2">

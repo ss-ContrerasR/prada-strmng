@@ -26,7 +26,6 @@ interface Usuario {
 }
 
 export const AddUserSection = () => {
-  // Sección 1: Agregar usuario
   const [formData, setFormData] = useState({
     nombre: '',
     telefono: '',
@@ -43,7 +42,6 @@ export const AddUserSection = () => {
       creadorId = parsed.user?.id || 0;
     } catch { }
 
-    // Generar contraseña y preparar payload con campos opcionales
     const contrasena = generatePassword();
     const payload = {
       usuario: formData.nombre,
@@ -51,8 +49,8 @@ export const AddUserSection = () => {
       administrator: formData.rol === 'administrador',
       cliente: formData.rol === 'cliente',
       dueno: formData.rol === 'dueno',
-      id_telegram: formData.telegramId || "",  // Enviar string vacío si no hay valor
-      celular: formData.telefono || "",        // Enviar string vacío si no hay valor
+      id_telegram: formData.telegramId || "",
+      celular: formData.telefono || "",
       creador: creadorId
     };
 
@@ -76,7 +74,6 @@ export const AddUserSection = () => {
     }
   };
 
-  // Sección 2: Asignar correos - Mejoras radicales en buscador
   const [search, setSearch] = useState('');
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [selectedUser, setSelectedUser] = useState<Usuario | null>(null);
@@ -88,7 +85,6 @@ export const AddUserSection = () => {
     ? JSON.parse(Cookies.get('auth') || '{}').user?.id
     : null;
 
-  // Manejar clic fuera del buscador
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
@@ -100,28 +96,32 @@ export const AddUserSection = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Buscar usuarios
   useEffect(() => {
+    if (!search.trim()) {
+      setUsuarios([]);
+      return;
+    }
+
     if (!authUserId) return;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
-      if (search.trim()) {
-        fetch(`https://backcode.space/menu/${authUserId}`, { signal: controller.signal })
-          .then(res => res.json())
-          .then(data => {
-            const matches = (data.usuarios || []).filter((u: Usuario) =>
-              u.usuario.toLowerCase().includes(search.toLowerCase()) ||
-              (u.celular || '').includes(search) ||
-              (u.id_telegram || '').toLowerCase().includes(search.toLowerCase())
-            ).slice(0, 10);
-            setUsuarios(matches);
-          })
-          .catch(console.error);
-      } else {
-        setUsuarios([]);
-      }
-    }, 300); // Debounce de 300ms
+      fetch(`https://backcode.space/menu/${authUserId}`, { signal: controller.signal })
+        .then(res => res.json())
+        .then(data => {
+          const matches = (data.usuarios || []).filter((u: Usuario) =>
+            u.usuario.toLowerCase().includes(search.toLowerCase()) ||
+            (u.celular || '').includes(search) ||
+            (u.id_telegram || '').toLowerCase().includes(search.toLowerCase())
+          ).slice(0, 10);
+          setUsuarios(matches);
+        })
+        .catch(err => {
+          if (err.name !== 'AbortError') {
+            console.error('Error fetching users:', err);
+          }
+        });
+    }, 300);
 
     return () => {
       controller.abort();
@@ -130,51 +130,110 @@ export const AddUserSection = () => {
   }, [search, authUserId]);
 
   const handleAssign = async (e: React.FormEvent) => {
-  e.preventDefault();
-  if (!selectedUser) return toast.error('Selecciona un usuario.');
+    e.preventDefault();
+    if (!selectedUser) return toast.error('Selecciona un usuario.');
 
-  setLoading(true);
-  const list = correos
-    .trim()
-    .split(/\s+/)
-    .filter(email => email.includes('@'))
-    .map(email => email.toLowerCase()); // ✅ Convertir cada correo a minúsculas
+    setLoading(true);
 
-  if (list.length === 0) {
-    toast.error('Ingresa al menos un correo válido');
-    setLoading(false);
-    return;
-  }
+    // Validar y formatear correos correctamente
+    const list = correos
+      .trim()
+      .split(/\s+/)  // Dividir por cualquier espacio (incluyendo múltiples)
+      .filter(email => {
+        // Validación básica de correo electrónico
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+      })
+      .map(email => email.toLowerCase());
 
-  try {
-    await Promise.all(
-      list.map(correo =>
-        fetch('https://backcode.space/cuentas/cuenta/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            correo,
-            dueno: selectedUser.id,
-            usuarios: ''
-          })
-        }).then(r => {
-          if (!r.ok) throw new Error(correo);
-        })
-      )
-    );
-    toast.success(`${list.length} correo(s) asignados correctamente.`);
-    setCorreos('');
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : 'Error desconocido al crear usuario';
-    toast.error(errorMsg);
-  } finally {
-    setLoading(false);
-  }
-};
+    if (list.length === 0) {
+      toast.error('Ingresa al menos un correo válido');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const authCookie = Cookies.get('auth');
+      let creadorId = 0;
+      let esDueno = false; // Valor por defecto
+      
+      try {
+        const parsed = JSON.parse(authCookie || '{}');
+        creadorId = parsed.user?.id || 0;
+        esDueno = parsed.user?.dueno ?? false; // Obtener directamente de la cookie
+        
+        // console.log('Datos de la cookie:', parsed);
+        // console.log('Es dueño (desde cookie):', esDueno);
+      } catch (err) {
+        throw new Error('Error parsing auth cookie');
+      }
+
+      if (!creadorId) throw new Error('No se encontró el ID del usuario creador');
+
+      // CORRECCIÓN: Formatear payload según lo esperado por el backend
+      const payload = {
+        correo: list.join(' '),  // Unir correos con espacio
+        creador: creadorId,
+        dueno: selectedUser.id
+      };
+      
+      // console.log('Payload enviado:', payload);
+      // console.log('Correos enviados:', list);
+
+      const url = new URL('https://backcode.space/cuentas/cuenta/');
+      url.searchParams.append('dueno', esDueno.toString());
+      // console.log('URL de la solicitud:', url.toString());
+
+      const res = await fetch(url.toString(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      // DEBUG: Mostrar la respuesta completa
+      // console.log('Respuesta del servidor:', {
+      //   status: res.status,
+      //   statusText: res.statusText,
+      //   ok: res.ok,
+      //   url: res.url
+      // });
+
+      // Manejar errores específicos de la respuesta
+      if (!res.ok) {
+        const errorData = await res.json();
+        // console.error('Error detallado del servidor:', errorData);
+        
+        // Manejar el error específico para cuentas no existentes
+        if (res.status === 422 && errorData.detail) {
+          if (typeof errorData.detail === 'string') {
+            throw new Error('La cuenta no existe en tu sistema o no tienes acceso a ella');
+          } else if (Array.isArray(errorData.detail)) {
+            const errors = errorData.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ');
+            throw new Error(errors);
+          }
+        }
+        
+        throw new Error(`Error ${res.status}: ${res.statusText}`);
+      }
+
+      // DEBUG: Mostrar la respuesta exitosa
+      // const successData = await res.json();
+      // console.log('Respuesta exitosa:', successData);
+
+      toast.success(`${list.length} correo(s) asignados correctamente.`);
+      setCorreos('');
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : 'Error desconocido al asignar cuentas';
+      console.error('Error en asignación:', err);
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-10">
-      {/* SECCIÓN 1: Crear Usuario */}
+      {/* Crear Usuario */}
       <Card className="bg-white/80 dark:bg-slate-900/80 border shadow-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
@@ -185,18 +244,18 @@ export const AddUserSection = () => {
           <form onSubmit={crearUsuario} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <Input
-                placeholder="Nombre completo *"
+                placeholder="Nombre del Usuario"
                 value={formData.nombre}
                 required
                 onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
               />
               <Input
-                placeholder="Teléfono (opcional)"
+                placeholder="Teléfono"
                 value={formData.telefono}
                 onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
               />
               <Input
-                placeholder="Telegram ID (opcional)"
+                placeholder="Telegram ID"
                 value={formData.telegramId}
                 onChange={(e) => setFormData({ ...formData, telegramId: e.target.value })}
               />
@@ -208,7 +267,7 @@ export const AddUserSection = () => {
                 <SelectContent>
                   <SelectItem value="cliente">Cliente</SelectItem>
                   <SelectItem value="administrador">Administrador</SelectItem>
-                  <SelectItem value="dueno">Dueño</SelectItem>
+                  {/* <SelectItem value="dueno">Dueño</SelectItem> */}
                 </SelectContent>
               </Select>
             </div>
@@ -219,7 +278,7 @@ export const AddUserSection = () => {
         </CardContent>
       </Card>
 
-      {/* SECCIÓN 2: Asignar Correos - Buscador mejorado */}
+      {/* Asignar Correos */}
       <Card className="bg-white/80 dark:bg-slate-900/80 border shadow-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
@@ -232,8 +291,6 @@ export const AddUserSection = () => {
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 Seleccionar usuario
               </label>
-
-              {/* Buscador avanzado */}
               <div className="relative" ref={searchRef}>
                 {selectedUser ? (
                   <div className="flex items-center justify-between p-3 border rounded-lg bg-slate-50 dark:bg-slate-800">
@@ -270,7 +327,6 @@ export const AddUserSection = () => {
                       onFocus={() => setIsSearchFocused(true)}
                       className="w-full"
                     />
-
                     {isSearchFocused && search && (
                       <motion.div
                         initial={{ opacity: 0, y: -10 }}
@@ -304,7 +360,7 @@ export const AddUserSection = () => {
                           ))
                         ) : (
                           <div className="p-3 text-center text-slate-500 dark:text-slate-400">
-                            Sin resultados
+                            {search ? "Buscando..." : "Escribe para buscar usuarios"}
                           </div>
                         )}
                       </motion.div>

@@ -1,37 +1,47 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
-import { Button, buttonVariants } from '@/components/ui/button';
-import Link from 'next/link';
-import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+// import Link from 'next/link';
 import Cookies from 'js-cookie';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function LoginForm() {
   const [usuario, setUsuario] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
 
-  // Al cargar el componente, intenta recuperar usuario/contraseña si se guardaron
   useEffect(() => {
+    const savedRememberMe = Cookies.get('rememberMe') === 'true';
     const savedUsuario = localStorage.getItem('rememberedUsuario');
-    const savedContrasena = localStorage.getItem('rememberedContrasena');
 
-    if (savedUsuario && savedContrasena) {
+    if (savedRememberMe && savedUsuario) {
       setUsuario(savedUsuario);
-      setContrasena(savedContrasena);
       setRememberMe(true);
     }
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     setLoading(true);
+
+    if (!usuario.trim() || !contrasena) {
+      setError('Por favor completa todos los campos');
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await fetch('https://backcode.space/login/login/', {
@@ -40,35 +50,54 @@ export default function LoginForm() {
         body: JSON.stringify({ usuario, contrasena }),
       });
 
-      if (!res.ok) throw new Error('Credenciales incorrectas');
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Credenciales incorrectas');
+      }
 
       const data = await res.json();
 
-      // Guardar en cookie y localStorage
-      Cookies.set('auth', JSON.stringify({ user: data }), {
+      // ✅ Extraer el usuario (si es array)
+      const user = Array.isArray(data) ? data[0] : data;
+
+      // ✅ Guardar en cookies
+      Cookies.set('auth', JSON.stringify({ user }), {
         path: '/',
         expires: 1,
+        sameSite: 'strict',
+        secure: process.env.NODE_ENV === 'production',
       });
 
-      localStorage.setItem('userId', String(data.id));
-      localStorage.setItem('username', data.usuario);
-      localStorage.setItem('userData', JSON.stringify(data));
+      // ✅ Guardar en localStorage
+      localStorage.setItem('userId', String(user.id));
+      localStorage.setItem('username', user.usuario);
+      localStorage.setItem('userData', JSON.stringify(user));
+      localStorage.setItem('isDueno', JSON.stringify(user.dueno)); // ✅ nuevo valor
 
-      // Si "Recuérdame" está marcado, guardar usuario y contraseña
+      // ✅ Recordar usuario si se marcó
       if (rememberMe) {
         localStorage.setItem('rememberedUsuario', usuario);
-        localStorage.setItem('rememberedContrasena', contrasena);
+        Cookies.set('rememberMe', 'true', {
+          expires: 30,
+          secure: true,
+          sameSite: 'strict',
+        });
       } else {
         localStorage.removeItem('rememberedUsuario');
-        localStorage.removeItem('rememberedContrasena');
+        Cookies.remove('rememberMe');
       }
 
       router.push('/dashboard');
-    } catch (error) {
-      toast.error((error as Error).message);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Error desconocido';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
+  };
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
   };
 
   return (
@@ -78,89 +107,137 @@ export default function LoginForm() {
       transition={{ duration: 0.8 }}
       className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 px-4 relative"
     >
-      {loading && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="absolute inset-0 bg-black bg-opacity-50 z-50 flex flex-col items-center justify-center text-white space-y-4"
-        >
-          <Loader2 className="animate-spin w-8 h-8" />
-          <p className="text-lg font-semibold">Cargando...</p>
-        </motion.div>
-      )}
+      <AnimatePresence>
+        {loading && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-black bg-opacity-70 z-50 flex flex-col items-center justify-center text-white space-y-4"
+          >
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            >
+              <Loader2 className="w-12 h-12" />
+            </motion.div>
+            <p className="text-lg font-semibold">Verificando credenciales...</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <div className="relative w-full max-w-md md:max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden z-10">
+      <div className="relative w-full max-w-md bg-white/5 backdrop-blur-lg rounded-2xl shadow-2xl overflow-hidden z-10 border border-white/10">
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="relative p-8 md:p-10 z-10"
+          className="relative p-8 z-10"
         >
-          <div className="text-center mb-6">
+          <div className="text-center mb-8">
             <motion.h1
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
-              className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent"
+              className="text-3xl font-bold bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent"
             >
-              Inicia sesión
+              Bienvenido de vuelta
             </motion.h1>
+            <p className="mt-2 text-slate-400">
+              Ingresa tus credenciales para continuar
+            </p>
           </div>
 
-          <form className="space-y-5" onSubmit={handleLogin}>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Usuario
-              </label>
+          <form ref={formRef} className="space-y-6" onSubmit={handleLogin}>
+            <div className="space-y-3">
+              <Label className="text-slate-300">Usuario</Label>
               <Input
                 type="text"
                 placeholder="usuario@dominio.com"
                 value={usuario}
                 onChange={(e) => setUsuario(e.target.value)}
-                required
+                disabled={loading}
+                className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Contraseña
-              </label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={contrasena}
-                onChange={(e) => setContrasena(e.target.value)}
-                required
-              />
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <Label className="text-slate-300">Contraseña</Label>
+              </div>
+              <div className="relative">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={contrasena}
+                  onChange={(e) => setContrasena(e.target.value)}
+                  disabled={loading}
+                  className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisibility}
+                  disabled={loading}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-300"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5" />
+                  ) : (
+                    <Eye className="h-5 w-5" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 id="rememberMe"
                 checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500"
+                onCheckedChange={(checked) => setRememberMe(!!checked)}
+                disabled={loading}
+                className="border-slate-600 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
               />
-              <label htmlFor="rememberMe" className="text-sm text-slate-600">
+              <label
+                htmlFor="rememberMe"
+                className="text-sm text-slate-300 cursor-pointer select-none"
+              >
                 Recuérdame
               </label>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4">
-              <Link href="/" className={buttonVariants({ size: 'sm' })}>
-                Volver
-              </Link>
-
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full sm:w-auto bg-gradient-to-r from-slate-800 to-slate-700 hover:from-slate-700 hover:to-slate-600 text-white font-semibold py-3 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm"
               >
-                {loading ? 'Entrando...' : 'Acceder al Sistema'}
-              </Button>
-            </div>
+                <AlertCircle className="h-5 w-5" />
+                <span>{error}</span>
+              </motion.div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className={cn(
+                'w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700',
+                'text-white font-semibold py-3 rounded-lg transition-all duration-300 shadow-lg',
+                'transform hover:-translate-y-0.5 hover:shadow-xl',
+                loading && 'opacity-70 cursor-not-allowed'
+              )}
+            >
+              {loading ? (
+                <span className="flex items-center justify-center">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Verificando...
+                </span>
+              ) : (
+                'Acceder al sistema'
+              )}
+            </Button>
           </form>
         </motion.div>
+
+        <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-blue-600/20 rounded-full blur-3xl z-0" />
+        <div className="absolute -top-20 -left-20 w-48 h-48 bg-indigo-600/20 rounded-full blur-3xl z-0" />
       </div>
     </motion.div>
   );

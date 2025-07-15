@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useEffect, useState, useRef } from "react";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SettingsIcon, RefreshCw, Loader2 } from "lucide-react";
+import { SettingsIcon, RefreshCw, Loader2, User, Lock, Phone, MessageSquare, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +26,9 @@ export const UserEditSection = () => {
   const [usuarioEncontrado, setUsuarioEncontrado] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  
+  const searchRef = useRef<HTMLDivElement>(null);
 
   const fetchUsuarios = async () => {
     setLoading(true);
@@ -59,6 +62,16 @@ export const UserEditSection = () => {
 
   useEffect(() => {
     fetchUsuarios();
+    
+    // Cerrar el dropdown al hacer clic fuera del área de búsqueda
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   useEffect(() => {
@@ -78,13 +91,22 @@ export const UserEditSection = () => {
       .slice(0, 5);
 
     setSugerencias(matches);
+    setShowSuggestions(true);
   }, [search, usuarios]);
 
   const seleccionarUsuario = (user: Usuario) => {
     setUsuarioEncontrado({ ...user });
     setSearch(user.usuario);
     setSugerencias([]);
+    setShowSuggestions(false); // Cerrar el dropdown al seleccionar
     toast.success(`Usuario "${user.usuario}" seleccionado.`);
+  };
+
+  const clearSelection = () => {
+    setUsuarioEncontrado(null);
+    setSearch('');
+    setSugerencias([]);
+    setShowSuggestions(true); // Mostrar sugerencias al limpiar
   };
 
   const handleChange = (key: keyof Usuario, value: string | boolean) => {
@@ -125,122 +147,208 @@ export const UserEditSection = () => {
   };
 
   return (
-    <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200 dark:border-slate-700 shadow-xl w-full max-w-3xl mx-auto mt-6">
-      <CardHeader className="pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
-          <SettingsIcon className="h-6 w-6 text-purple-600" />
-          Editar Usuario
-        </CardTitle>
-        <Button
-          variant="outline"
-          className="text-sm flex items-center gap-2"
-          onClick={fetchUsuarios}
-          disabled={loading}
-        >
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          {loading ? 'Recargando...' : 'Recargar'}
-        </Button>
+    <Card className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 shadow-lg rounded-xl w-full">
+      <CardHeader className="pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <SettingsIcon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+            <div>
+              <CardTitle className="text-xl font-bold text-slate-800 dark:text-white">
+                Editar Usuario
+              </CardTitle>
+              <CardDescription className="text-slate-500 dark:text-slate-400">
+                Busca y modifica los datos de tus usuarios
+              </CardDescription>
+            </div>
+          </div>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-sm flex items-center gap-2"
+            onClick={fetchUsuarios}
+            disabled={loading}
+          >
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            {loading ? 'Recargando...' : 'Recargar'}
+          </Button>
+        </div>
       </CardHeader>
 
-      <CardContent className="space-y-6 overflow-visible">
-        <div className="relative z-50">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-            Buscar por Nombre, Telegram o WhatsApp
-          </label>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="@telegram | +57... | usuario"
-            className="h-11"
-          />
-          {sugerencias.length > 0 && (
-            <ul className="absolute z-10 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mt-1 w-full rounded-md shadow-md max-h-60 overflow-y-auto">
-              {sugerencias.map((user) => (
-                <li
-                  key={user.id}
-                  onClick={() => seleccionarUsuario(user)}
-                  className="px-4 py-2 cursor-pointer hover:bg-purple-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white"
-                >
-                  {user.usuario} ({user.celular})
-                </li>
-              ))}
-            </ul>
-          )}
+      <CardContent className="space-y-5">
+        {/* Búsqueda con sugerencias */}
+        <div className="relative" ref={searchRef}>
+          <div className="flex items-center gap-2">
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Buscar usuario
+            </label>
+            {usuarioEncontrado && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-xs h-6 px-2"
+                onClick={clearSelection}
+              >
+                <X className="h-3 w-3 mr-1" /> Limpiar
+              </Button>
+            )}
+          </div>
+          
+          <div className="relative mt-1">
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setShowSuggestions(true)}
+              placeholder="Buscar por nombre, teléfono o ID de Telegram..."
+              className="h-11 pl-10"
+            />
+            <User className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+            
+            {sugerencias.length > 0 && showSuggestions && (
+              <ul className="absolute z-50 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mt-1 w-full rounded-md shadow-lg max-h-60 overflow-y-auto">
+                {sugerencias.map((user) => (
+                  <li
+                    key={user.id}
+                    onClick={() => seleccionarUsuario(user)}
+                    className="px-4 py-3 cursor-pointer hover:bg-purple-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white flex items-center gap-3 border-b border-slate-100 dark:border-slate-700 last:border-0"
+                  >
+                    <div className="bg-slate-100 dark:bg-slate-700 rounded-full p-2">
+                      <User className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="font-medium">{user.usuario}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        {user.celular} | @{user.id_telegram}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
 
         {loading ? (
-          <div className="text-center text-slate-500 dark:text-slate-400">Cargando usuarios...</div>
+          <div className="flex flex-col items-center justify-center py-8 text-slate-500 dark:text-slate-400">
+            <Loader2 className="h-8 w-8 animate-spin mb-3" />
+            <p>Cargando usuarios...</p>
+          </div>
         ) : usuarioEncontrado ? (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre de usuario</label>
+          <div className="space-y-6">
+            {/* Información básica */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  Nombre de usuario
+                </label>
                 <Input
                   value={usuarioEncontrado.usuario}
                   onChange={(e) => handleChange('usuario', e.target.value)}
+                  className="h-11"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Contraseña</label>
+              
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <Lock className="h-4 w-4" />
+                  Contraseña
+                </label>
                 <Input
                   type="password"
                   value={usuarioEncontrado.contrasena}
                   onChange={(e) => handleChange('contrasena', e.target.value)}
+                  className="h-11"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Número WhatsApp</label>
+            </div>
+            
+            {/* Información de contacto */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <Phone className="h-4 w-4" />
+                  Número WhatsApp
+                </label>
                 <Input
                   value={usuarioEncontrado.celular}
                   onChange={(e) => handleChange('celular', e.target.value)}
+                  className="h-11"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ID Telegram</label>
+              
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4" />
+                  ID Telegram
+                </label>
                 <Input
                   value={usuarioEncontrado.id_telegram}
                   onChange={(e) => handleChange('id_telegram', e.target.value)}
+                  className="h-11"
                 />
               </div>
             </div>
-
-            <div className="mt-6 space-y-2">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Tipo de usuario</p>
-              <div className="flex gap-3 flex-wrap">
-                {[{ label: 'Administrador', key: 'administrator' }, { label: 'Cliente', key: 'cliente' }].map(({ label, key }) => (
-                  <Button
-                    key={key}
-                    type="button"
-                    variant="outline"
-                    className={cn(
-                      "h-10 px-5 border rounded-full text-sm transition",
-                      usuarioEncontrado[key as keyof Usuario]
-                        ? "bg-purple-600 text-white hover:bg-purple-700"
-                        : "hover:bg-slate-100 dark:hover:bg-slate-700"
-                    )}
-                    onClick={() => handleTipoUsuario(key as 'administrator' | 'cliente')}
-                  >
-                    {label}
-                  </Button>
-                ))}
+            
+            {/* Tipo de usuario */}
+            <div className="pt-2">
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">
+                Tipo de usuario
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant={usuarioEncontrado.administrator ? "default" : "outline"}
+                  className={cn(
+                    "h-10 px-4 rounded-lg flex items-center gap-2",
+                    usuarioEncontrado.administrator && "bg-purple-600 hover:bg-purple-700"
+                  )}
+                  onClick={() => handleTipoUsuario('administrator')}
+                >
+                  {usuarioEncontrado.administrator && <Check className="h-4 w-4" />}
+                  Administrador
+                </Button>
+                
+                <Button
+                  type="button"
+                  variant={usuarioEncontrado.cliente ? "default" : "outline"}
+                  className={cn(
+                    "h-10 px-4 rounded-lg flex items-center gap-2",
+                    usuarioEncontrado.cliente && "bg-blue-600 hover:bg-blue-700"
+                  )}
+                  onClick={() => handleTipoUsuario('cliente')}
+                >
+                  {usuarioEncontrado.cliente && <Check className="h-4 w-4" />}
+                  Cliente
+                </Button>
               </div>
             </div>
-
+            
+            {/* Botón de guardar */}
             <Button
               onClick={handleSave}
               disabled={saving}
-              className="w-full mt-6 bg-purple-600 hover:bg-purple-700 text-white text-base h-12"
+              className="w-full mt-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white text-base h-12 shadow-lg"
             >
               {saving ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Guardando...
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-5 w-5 animate-spin" /> Guardando cambios...
                 </span>
               ) : (
                 'Guardar Cambios'
               )}
             </Button>
-          </>
-        ) : null}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-800/50">
+            <User className="h-10 w-10 text-slate-400 mb-3" />
+            <p className="text-slate-500 dark:text-slate-400 text-center">
+              {search.length > 0 
+                ? "No se encontraron usuarios. Intenta con otro término."
+                : "Busca un usuario para comenzar a editar"}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
