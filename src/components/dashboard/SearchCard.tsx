@@ -10,10 +10,26 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
+interface Dueno {
+  usuario: string;
+}
+
+interface CuentaRaw {
+  id: number;
+  correo: string;
+  duenos?: Dueno[];
+}
+
 interface Cuenta {
   id: number;
   correo: string;
   usuarios: string[]; // dueños (nombres)
+}
+
+interface ErrorDetail {
+  loc?: (string | number)[];
+  msg: string;
+  [key: string]: unknown;
 }
 
 export const SearchCard = () => {
@@ -43,11 +59,10 @@ export const SearchCard = () => {
 
         const data = await res.json();
 
-        // Mapear cuentas con dueños como string[] (nombres de usuario)
-        const cuentasTransformadas: Cuenta[] = (data?.cuentas || []).map((cuenta: any) => ({
+        const cuentasTransformadas: Cuenta[] = (data?.cuentas || []).map((cuenta: CuentaRaw) => ({
           id: cuenta.id,
           correo: cuenta.correo,
-          usuarios: cuenta.duenos?.map((d: any) => d.usuario) || [],
+          usuarios: cuenta.duenos?.map((d: Dueno) => d.usuario) || [],
         }));
 
         setCuentas(cuentasTransformadas);
@@ -122,7 +137,7 @@ export const SearchCard = () => {
         if (!res.ok) {
           const errorData = await res.json();
           if (Array.isArray(errorData.detail)) {
-            const msg = errorData.detail.map((e: any) => `${e.loc?.join('.')}: ${e.msg}`).join('\n');
+            const msg = errorData.detail.map((e: ErrorDetail) => `${e.loc?.join('.')}: ${e.msg}`).join('\n');
             throw new Error(msg);
           }
           throw new Error(errorData.detail || `Error eliminando ${correo}`);
@@ -131,7 +146,6 @@ export const SearchCard = () => {
 
       toast.success('Cuentas eliminadas correctamente.');
 
-      // Actualizar estado tras eliminar
       setCuentas(prev => prev.filter(c => !selectedCorreos.includes(c.correo)));
       setResultados(prev => prev.filter(c => !selectedCorreos.includes(c.correo)));
       setSelectedCorreos([]);

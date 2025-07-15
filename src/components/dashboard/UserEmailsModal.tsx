@@ -20,6 +20,8 @@ interface UserEmailsModalProps {
   userName: string;
 }
 
+type ErrorDetail = { msg: string };
+
 export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [correos, setCorreos] = useState<Correo[]>([]);
@@ -28,8 +30,8 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
-  const [isDueno, setIsDueno] = useState(false); // Nuevo estado para isDueno
-  
+  const [isDueno, setIsDueno] = useState(false);
+
   const itemsPerPage = 5;
   const currentUserId = typeof window !== 'undefined' ? Number(localStorage.getItem("userId")) : null;
 
@@ -100,7 +102,6 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
     setSelected(areAllSelected ? selected.filter(id => !visibleIds.includes(id)) : [...selected, ...visibleIds]);
   };
 
-  // Método de eliminación actualizado
   const eliminarCuenta = async (id: number) => {
     if (!currentUserId) {
       toast.error("ID de usuario no encontrado");
@@ -130,18 +131,18 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
       if (!res.ok) {
         const errorData = await res.json();
         let errorMsg = `Error eliminando ${correoObj.correo}`;
-        
+
         if (errorData.detail) {
           if (Array.isArray(errorData.detail)) {
-            errorMsg = errorData.detail.map((e: any) => e.msg).join('; ');
+            errorMsg = (errorData.detail as ErrorDetail[]).map((e) => e.msg).join('; ');
           } else {
             errorMsg = errorData.detail;
           }
         }
-        
+
         throw new Error(errorMsg);
       }
-      
+
       return true;
     } catch (error) {
       console.error("Error al eliminar cuenta:", error);
@@ -186,7 +187,6 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
     }
   };
 
-  // Resto del código sin cambios...
   return (
     <>
       <Button

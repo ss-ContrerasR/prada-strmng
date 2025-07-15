@@ -8,9 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
 import { motion } from 'framer-motion';
-import {
-  Phone, Send, PlusCircle, Mail, X
-} from 'lucide-react';
+import { Phone, Send, PlusCircle, Mail, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 const generatePassword = (length = 12) => {
@@ -23,6 +21,11 @@ interface Usuario {
   usuario: string;
   celular: string;
   id_telegram: string;
+}
+
+interface ErrorDetail {
+  msg: string;
+  [key: string]: unknown;
 }
 
 export const AddUserSection = () => {
@@ -116,9 +119,9 @@ export const AddUserSection = () => {
           ).slice(0, 10);
           setUsuarios(matches);
         })
-        .catch(err => {
-          if (err.name !== 'AbortError') {
-            console.error('Error fetching users:', err);
+        .catch(error => {
+          if (error.name !== 'AbortError') {
+            console.error('Error fetching users:', error);
           }
         });
     }, 300);
@@ -135,15 +138,10 @@ export const AddUserSection = () => {
 
     setLoading(true);
 
-    // Validar y formatear correos correctamente
     const list = correos
       .trim()
-      .split(/\s+/)  // Dividir por cualquier espacio (incluyendo múltiples)
-      .filter(email => {
-        // Validación básica de correo electrónico
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-      })
+      .split(/\s+/)
+      .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       .map(email => email.toLowerCase());
 
     if (list.length === 0) {
@@ -155,34 +153,26 @@ export const AddUserSection = () => {
     try {
       const authCookie = Cookies.get('auth');
       let creadorId = 0;
-      let esDueno = false; // Valor por defecto
-      
+      let esDueno = false;
+
       try {
         const parsed = JSON.parse(authCookie || '{}');
         creadorId = parsed.user?.id || 0;
-        esDueno = parsed.user?.dueno ?? false; // Obtener directamente de la cookie
-        
-        // console.log('Datos de la cookie:', parsed);
-        // console.log('Es dueño (desde cookie):', esDueno);
-      } catch (err) {
+        esDueno = parsed.user?.dueno ?? false;
+      } catch {
         throw new Error('Error parsing auth cookie');
       }
 
       if (!creadorId) throw new Error('No se encontró el ID del usuario creador');
 
-      // CORRECCIÓN: Formatear payload según lo esperado por el backend
       const payload = {
-        correo: list.join(' '),  // Unir correos con espacio
+        correo: list.join(' '),
         creador: creadorId,
         dueno: selectedUser.id
       };
-      
-      // console.log('Payload enviado:', payload);
-      // console.log('Correos enviados:', list);
 
       const url = new URL('https://backcode.space/cuentas/cuenta/');
       url.searchParams.append('dueno', esDueno.toString());
-      // console.log('URL de la solicitud:', url.toString());
 
       const res = await fetch(url.toString(), {
         method: 'POST',
@@ -190,35 +180,20 @@ export const AddUserSection = () => {
         body: JSON.stringify(payload),
       });
 
-      // DEBUG: Mostrar la respuesta completa
-      // console.log('Respuesta del servidor:', {
-      //   status: res.status,
-      //   statusText: res.statusText,
-      //   ok: res.ok,
-      //   url: res.url
-      // });
-
-      // Manejar errores específicos de la respuesta
       if (!res.ok) {
         const errorData = await res.json();
-        // console.error('Error detallado del servidor:', errorData);
-        
-        // Manejar el error específico para cuentas no existentes
         if (res.status === 422 && errorData.detail) {
           if (typeof errorData.detail === 'string') {
             throw new Error('La cuenta no existe en tu sistema o no tienes acceso a ella');
           } else if (Array.isArray(errorData.detail)) {
-            const errors = errorData.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ');
+            const errors = (errorData.detail as ErrorDetail[])
+              .map((d) => d.msg || JSON.stringify(d))
+              .join(', ');
             throw new Error(errors);
           }
         }
-        
         throw new Error(`Error ${res.status}: ${res.statusText}`);
       }
-
-      // DEBUG: Mostrar la respuesta exitosa
-      // const successData = await res.json();
-      // console.log('Respuesta exitosa:', successData);
 
       toast.success(`${list.length} correo(s) asignados correctamente.`);
       setCorreos('');
@@ -267,7 +242,6 @@ export const AddUserSection = () => {
                 <SelectContent>
                   <SelectItem value="cliente">Cliente</SelectItem>
                   <SelectItem value="administrador">Administrador</SelectItem>
-                  {/* <SelectItem value="dueno">Dueño</SelectItem> */}
                 </SelectContent>
               </Select>
             </div>
