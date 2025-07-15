@@ -5,12 +5,15 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-// import Link from 'next/link';
 import Cookies from 'js-cookie';
 import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import CryptoJS from 'crypto-js';
+
+// Clave secreta para encriptación
+const SECRET_KEY = process.env.NEXT_PUBLIC_CRYPTO_SECRET || 'exness2nflxndsny';
 
 export default function LoginForm() {
   const [usuario, setUsuario] = useState('');
@@ -23,12 +26,33 @@ export default function LoginForm() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
+    // Cargar credenciales guardadas al montar el componente
     const savedRememberMe = Cookies.get('rememberMe') === 'true';
-    const savedUsuario = localStorage.getItem('rememberedUsuario');
-
-    if (savedRememberMe && savedUsuario) {
-      setUsuario(savedUsuario);
-      setRememberMe(true);
+    
+    if (savedRememberMe) {
+      const encryptedUser = localStorage.getItem('rememberedUsuario');
+      const encryptedPass = localStorage.getItem('rememberedContrasena');
+      
+      if (encryptedUser && encryptedPass) {
+        try {
+          // Desencriptar las credenciales
+          const bytesUser = CryptoJS.AES.decrypt(encryptedUser, SECRET_KEY);
+          const bytesPass = CryptoJS.AES.decrypt(encryptedPass, SECRET_KEY);
+          
+          const decryptedUser = bytesUser.toString(CryptoJS.enc.Utf8);
+          const decryptedPass = bytesPass.toString(CryptoJS.enc.Utf8);
+          
+          setUsuario(decryptedUser);
+          setContrasena(decryptedPass);
+          setRememberMe(true);
+        } catch (err) {
+          console.error('Error al desencriptar credenciales:', err);
+          // Limpiar credenciales inválidas
+          localStorage.removeItem('rememberedUsuario');
+          localStorage.removeItem('rememberedContrasena');
+          Cookies.remove('rememberMe');
+        }
+      }
     }
   }, []);
 
@@ -56,34 +80,40 @@ export default function LoginForm() {
       }
 
       const data = await res.json();
-
-      // ✅ Extraer el usuario (si es array)
       const user = Array.isArray(data) ? data[0] : data;
 
-      // ✅ Guardar en cookies
+      // Guardar en cookies
       Cookies.set('auth', JSON.stringify({ user }), {
         path: '/',
-        expires: 1,
+        expires: 1, // Expira en 1 día
         sameSite: 'strict',
         secure: process.env.NODE_ENV === 'production',
       });
 
-      // ✅ Guardar en localStorage
+      // Guardar en localStorage
       localStorage.setItem('userId', String(user.id));
       localStorage.setItem('username', user.usuario);
       localStorage.setItem('userData', JSON.stringify(user));
-      localStorage.setItem('isDueno', JSON.stringify(user.dueno)); // ✅ nuevo valor
+      localStorage.setItem('isDueno', JSON.stringify(user.dueno));
 
-      // ✅ Recordar usuario si se marcó
+      // Guardar credenciales si se marcó "Recuérdame"
       if (rememberMe) {
-        localStorage.setItem('rememberedUsuario', usuario);
+        // Encriptar las credenciales antes de guardar
+        const encryptedUser = CryptoJS.AES.encrypt(usuario, SECRET_KEY).toString();
+        const encryptedPass = CryptoJS.AES.encrypt(contrasena, SECRET_KEY).toString();
+        
+        localStorage.setItem('rememberedUsuario', encryptedUser);
+        localStorage.setItem('rememberedContrasena', encryptedPass);
+        
         Cookies.set('rememberMe', 'true', {
-          expires: 30,
+          expires: 30, // Expira en 30 días
           secure: true,
           sameSite: 'strict',
         });
       } else {
+        // Eliminar credenciales guardadas si no se marcó "Recuérdame"
         localStorage.removeItem('rememberedUsuario');
+        localStorage.removeItem('rememberedContrasena');
         Cookies.remove('rememberMe');
       }
 
@@ -156,6 +186,8 @@ export default function LoginForm() {
                 onChange={(e) => setUsuario(e.target.value)}
                 disabled={loading}
                 className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500"
+                name="usuario"
+                autoComplete="username"
               />
             </div>
 
@@ -171,12 +203,15 @@ export default function LoginForm() {
                   onChange={(e) => setContrasena(e.target.value)}
                   disabled={loading}
                   className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 pr-10"
+                  name="contrasena"
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
                   onClick={togglePasswordVisibility}
                   disabled={loading}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-300"
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5" />
