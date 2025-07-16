@@ -33,7 +33,7 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
   const [isDueno, setIsDueno] = useState(false);
 
   const itemsPerPage = 5;
-  const currentUserId = typeof window !== 'undefined' ? Number(localStorage.getItem("userId")) : null;
+  // const currentUserId = typeof window !== 'undefined' ? Number(localStorage.getItem("userId")) : null;
 
   useEffect(() => {
     if (isOpen) {
