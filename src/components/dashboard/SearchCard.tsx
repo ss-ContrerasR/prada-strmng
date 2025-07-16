@@ -5,13 +5,18 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { SearchIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, Mail, Users, X, List, User as UserIcon, Phone, MessageSquare } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface Dueno {
+  id: number;
   usuario: string;
+  celular?: string;
+  id_telegram?: string;
 }
 
 interface CuentaRaw {
@@ -23,7 +28,7 @@ interface CuentaRaw {
 interface Cuenta {
   id: number;
   correo: string;
-  usuarios: string[]; // dueños (nombres)
+  usuarios: Dueno[];
 }
 
 interface ErrorDetail {
@@ -37,44 +42,55 @@ export const SearchCard = () => {
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [resultados, setResultados] = useState<Cuenta[]>([]);
   const [selectedCorreos, setSelectedCorreos] = useState<string[]>([]);
+  const [selectedUsuario, setSelectedUsuario] = useState<Dueno | null>(null);
   const [loading, setLoading] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [userId, setUserId] = useState<number | null>(null);
-  const [isDueno, setIsDueno] = useState<boolean>(false);
+  const [expandedCuentas, setExpandedCuentas] = useState<number[]>([]);
+  const [activeTab, setActiveTab] = useState('cuentas');
+
+  const fetchCuentas = async () => {
+    try {
+      setReloading(true);
+      const rawUserData = localStorage.getItem('userData');
+      if (!rawUserData) throw new Error('No se encontró userData');
+
+      const userData = JSON.parse(rawUserData);
+      const id = userData?.id;
+      if (!id || typeof id !== 'number') throw new Error('ID inválido');
+      setUserId(id);
+
+      const res = await fetch(`https://backcode.space/menu/${id}`);
+      if (!res.ok) throw new Error('Error al obtener cuentas');
+
+      const data = await res.json();
+
+      const cuentasTransformadas: Cuenta[] = (data?.cuentas || []).map((cuenta: CuentaRaw) => ({
+        id: cuenta.id,
+        correo: cuenta.correo,
+        usuarios: cuenta.duenos?.map((d: Dueno) => d) || [],
+      }));
+
+      setCuentas(cuentasTransformadas);
+      toast.success("Datos recargados correctamente.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error inesperado al cargar datos');
+    } finally {
+      setReloading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchCuentas = async () => {
-      try {
-        setLoading(true);
-        const rawUserData = localStorage.getItem('userData');
-        if (!rawUserData) throw new Error('No se encontró userData');
-
-        const userData = JSON.parse(rawUserData);
-        const id = userData?.id;
-        if (!id || typeof id !== 'number') throw new Error('ID inválido');
-        setUserId(id);
-        setIsDueno(!!userData?.dueno);
-
-        const res = await fetch(`https://backcode.space/menu/${id}`);
-        if (!res.ok) throw new Error('Error al obtener cuentas');
-
-        const data = await res.json();
-
-        const cuentasTransformadas: Cuenta[] = (data?.cuentas || []).map((cuenta: CuentaRaw) => ({
-          id: cuenta.id,
-          correo: cuenta.correo,
-          usuarios: cuenta.duenos?.map((d: Dueno) => d.usuario) || [],
-        }));
-
-        setCuentas(cuentasTransformadas);
-      } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : 'Error inesperado al cargar datos');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchCuentas();
   }, []);
+
+  const toggleExpand = (id: number) => {
+    setExpandedCuentas(prev =>
+      prev.includes(id)
+        ? prev.filter(item => item !== id)
+        : [...prev, id]
+    );
+  };
 
   const handleBuscar = () => {
     if (!search.trim()) {
@@ -85,8 +101,14 @@ export const SearchCard = () => {
     const terms = search.toLowerCase().split(/[\s,]+/).filter(Boolean);
 
     const matches = cuentas.filter((cuenta) =>
-      terms.includes(cuenta.correo.toLowerCase())
-    );
+      terms.some(term =>
+        cuenta.correo.toLowerCase().includes(term) ||
+        cuenta.usuarios.some(u =>
+          u.usuario.toLowerCase().includes(term) ||
+          (u.celular && u.celular.includes(term)) ||
+          (u.id_telegram && u.id_telegram.toLowerCase().includes(term))
+        )
+      ));
 
     setResultados(matches);
   };
@@ -108,6 +130,13 @@ export const SearchCard = () => {
     }
   };
 
+  const clearSearch = () => {
+    setSearch('');
+    setResultados([]);
+    setSelectedCorreos([]);
+    setSelectedUsuario(null);
+  };
+
   const eliminarSeleccionados = async () => {
     if (!userId) return toast.error('ID de usuario no encontrado');
 
@@ -119,33 +148,40 @@ export const SearchCard = () => {
     try {
       setLoading(true);
 
-      for (const correo of selectedCorreos) {
-        const queryParams = new URLSearchParams({ dueno: String(isDueno) });
-
+      // Preparar todas las solicitudes a la vez
+      const deletePromises = selectedCorreos.map(correo => {
         const payload = {
           correo,
           creador: userId,
-          dueno: 0,
+          dueno: 0 // Siempre enviar dueno como 0
         };
 
-        const res = await fetch(`https://backcode.space/cuentas/eliminar/?${queryParams}`, {
+        return fetch(`https://backcode.space/cuentas/eliminar/`, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
+      });
 
-        if (!res.ok) {
-          const errorData = await res.json();
-          if (Array.isArray(errorData.detail)) {
-            const msg = errorData.detail.map((e: ErrorDetail) => `${e.loc?.join('.')}: ${e.msg}`).join('\n');
-            throw new Error(msg);
-          }
-          throw new Error(errorData.detail || `Error eliminando ${correo}`);
-        }
+      // Ejecutar todas las solicitudes en paralelo
+      const responses = await Promise.all(deletePromises);
+
+      // Verificar si todas las respuestas son exitosas
+      const allOk = responses.every(res => res.ok);
+      if (!allOk) {
+        const errorResponses = await Promise.all(responses.map(res => res.json()));
+        const errorMessages = errorResponses.map(err =>
+          Array.isArray(err.detail)
+            ? err.detail.map((e: ErrorDetail) => e.msg).join(', ')
+            : err.detail || 'Error desconocido'
+        ).join('; ');
+
+        throw new Error(`Algunas cuentas no se pudieron eliminar: ${errorMessages}`);
       }
 
       toast.success('Cuentas eliminadas correctamente.');
 
+      // Actualizar estado local
       setCuentas(prev => prev.filter(c => !selectedCorreos.includes(c.correo)));
       setResultados(prev => prev.filter(c => !selectedCorreos.includes(c.correo)));
       setSelectedCorreos([]);
@@ -156,89 +192,328 @@ export const SearchCard = () => {
     }
   };
 
+  const verDetallesUsuario = (usuario: Dueno) => {
+    setSelectedUsuario(usuario);
+    setActiveTab('detalles');
+  };
+
+  const volverALista = () => {
+    setSelectedUsuario(null);
+    setActiveTab('cuentas');
+  };
+
   return (
-    <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/40 dark:border-slate-700 shadow-xl hover:shadow-2xl transition-shadow w-full max-w-3xl mx-auto">
+    <Card className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-slate-200 dark:border-slate-700 shadow-xl rounded-xl w-full max-w-4xl mx-auto max-h-[90vh] overflow-hidden flex flex-col">
       <CardHeader>
-        <CardTitle className="text-slate-700 dark:text-white text-lg sm:text-xl">
-          Buscador
-        </CardTitle>
-        <CardDescription className="text-slate-500 dark:text-slate-300 text-sm sm:text-base">
-          Búsqueda y eliminación rápida de cuentas
-        </CardDescription>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <CardTitle className="text-slate-800 dark:text-white text-xl font-bold flex items-center gap-2">
+              <SearchIcon className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              Buscador
+            </CardTitle>
+            <CardDescription className="text-slate-600 dark:text-slate-300 text-sm mt-1">
+              Busca y elimna cuentas y usuarios asociados
+            </CardDescription>
+          </div>
+
+          <div className="flex gap-2 mt-2 sm:mt-0 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-sm flex items-center gap-2"
+              onClick={clearSearch}
+            >
+              <X className="h-4 w-4" />
+              Limpiar
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-sm flex items-center gap-2"
+              onClick={fetchCuentas}
+              disabled={reloading}
+            >
+              <RefreshCw className={cn("h-4 w-4", reloading && "animate-spin")} />
+              {reloading ? 'Recargando...' : 'Recargar'}
+            </Button>
+          </div>
+        </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <div className="relative group">
-          <SearchIcon className="absolute left-3 top-3 h-5 w-5 text-slate-400 dark:text-slate-300 group-focus-within:text-purple-500" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar correos separados por espacio o coma..."
-            className="pl-10 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm w-full h-11 text-base"
-          />
-        </div>
+      <CardContent className="space-y-4 flex-1 flex flex-col">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+          <TabsList className="grid w-full grid-cols-2 bg-slate-100 dark:bg-slate-800 h-10">
+            <TabsTrigger value="cuentas" className="flex items-center gap-2 py-0">
+              <Mail className="h-4 w-4" /> Cuentas
+            </TabsTrigger>
+            <TabsTrigger
+              value="detalles"
+              className="flex items-center gap-2 py-0"
+              disabled={!selectedUsuario}
+            >
+              <UserIcon className="h-4 w-4" /> Detalles
+            </TabsTrigger>
+          </TabsList>
 
-        <div className="flex flex-wrap gap-2 w-full">
-          <Button
-            onClick={handleBuscar}
-            disabled={loading}
-            className="flex-1 min-w-[120px] bg-purple-600 hover:bg-purple-700 text-white shadow-sm"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Buscar'}
-          </Button>
+          <TabsContent value="cuentas" className="flex-1 flex flex-col">
+            <div className="space-y-4 flex-1 flex flex-col">
+              <div className="relative">
+                <div className="flex items-center gap-2 mb-1">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Buscar cuentas o usuarios
+                  </label>
+                  {resultados.length > 0 && (
+                    <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-1 rounded">
+                      {resultados.length} resultado{resultados.length !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
 
-          {resultados.length > 0 && (
-            <>
-              <Button
-                onClick={seleccionarTodos}
-                className="flex-1 min-w-[160px] bg-gray-500 hover:bg-gray-600 text-white shadow-sm"
-              >
-                {selectedCorreos.length === resultados.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
-              </Button>
+                <div className="relative group flex items-center">
+                  <SearchIcon className="absolute left-3 h-5 w-5 text-slate-400 dark:text-slate-400 group-focus-within:text-purple-500" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar por correo, nombre, teléfono o Telegram..."
+                    className="pl-10 pr-10 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm w-full h-10 text-sm"
+                    onKeyDown={(e) => e.key === 'Enter' && handleBuscar()}
+                  />
+                  {search && (
+                    <X
+                      className="absolute right-3 h-4 w-4 text-slate-400 cursor-pointer hover:text-slate-600 dark:hover:text-slate-200"
+                      onClick={clearSearch}
+                    />
+                  )}
+                </div>
+              </div>
 
-              <Button
-                onClick={eliminarSeleccionados}
-                disabled={loading}
-                variant="destructive"
-                className="flex-1 min-w-[160px]"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Eliminar seleccionados'}
-              </Button>
-            </>
-          )}
-        </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={handleBuscar}
+                  disabled={reloading}
+                  className="flex-1 min-w-[120px] bg-purple-600 hover:bg-purple-700 text-white shadow-sm h-10"
+                >
+                  {reloading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Buscar'}
+                </Button>
 
-        {resultados.length > 0 && (
-          <div className="space-y-4 max-h-[300px] overflow-y-auto mt-4 pr-2">
-            {resultados.map((cuenta) => (
-              <div
-                key={cuenta.id}
-                className="border border-slate-200 dark:border-slate-700 rounded-md p-3 flex justify-between items-start gap-4 bg-slate-50 dark:bg-slate-800"
-              >
-                <div className="flex-1 space-y-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-800 dark:text-white truncate">
-                    📧 {cuenta.correo}
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                    👤 Dueño(s): {cuenta.usuarios?.join(', ') || 'Sin asignar'}
+                {resultados.length > 0 && (
+                  <div className="flex flex-wrap gap-2 w-full">
+                    <Button
+                      onClick={seleccionarTodos}
+                      className="flex-1 min-w-[140px] bg-slate-600 hover:bg-slate-700 text-white shadow-sm h-9"
+                    >
+                      {selectedCorreos.length === resultados.length ? 'Deseleccionar' : 'Seleccionar todos'}
+                    </Button>
+
+                    <Button
+                      onClick={eliminarSeleccionados}
+                      disabled={loading || reloading}
+                      variant="destructive"
+                      className="flex-1 min-w-[140px] h-9"
+                    >
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Eliminar'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {reloading ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400">
+                  <Loader2 className="h-10 w-10 animate-spin mb-3 text-purple-600" />
+                  <p>Cargando datos...</p>
+                </div>
+              ) : resultados.length > 0 ? (
+                <div className="flex-1 space-y-3 overflow-y-auto mt-2 pr-1 max-h-[40vh]">
+                  {resultados.map((cuenta) => {
+                    const isExpanded = expandedCuentas.includes(cuenta.id);
+                    return (
+                      <div
+                        key={cuenta.id}
+                        className={cn(
+                          "border rounded-lg overflow-hidden transition-all text-sm",
+                          selectedCorreos.includes(cuenta.correo)
+                            ? "border-purple-500 dark:border-purple-500 bg-purple-50/30 dark:bg-purple-900/20"
+                            : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                        )}
+                      >
+                        <div
+                          className="p-3 flex justify-between items-center gap-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-colors"
+                          onClick={() => toggleExpand(cuenta.id)}
+                        >
+                          <div className="flex items-center gap-2 truncate min-w-0">
+                            <div>
+                              {isExpanded ?
+                                <ChevronUp className="h-4 w-4 text-slate-500" /> :
+                                <ChevronDown className="h-4 w-4 text-slate-500" />
+                              }
+                            </div>
+                            <Mail className="h-4 w-4 text-slate-500 flex-shrink-0" />
+                            <span className="font-medium text-slate-800 dark:text-white truncate">
+                              {cuenta.correo}
+                            </span>
+                            <span className="text-xs text-slate-500 dark:text-slate-400 ml-1">
+                              ({cuenta.usuarios.length})
+                            </span>
+                          </div>
+
+                          <div className="bg-slate-100 dark:bg-slate-700 rounded w-6 h-6 flex items-center justify-center flex-shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={selectedCorreos.includes(cuenta.correo)}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                toggleSeleccion(cuenta.correo);
+                              }}
+                              className="h-3.5 w-3.5 cursor-pointer"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="p-2 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80">
+                            <ul className="space-y-2 max-h-60 overflow-y-auto">
+                              {cuenta.usuarios.map((usuario, index) => (
+                                <li
+                                  key={index}
+                                  className="text-sm text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/40 rounded px-2 py-1 flex items-center justify-between gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                                  onClick={() => verDetallesUsuario(usuario)}
+                                >
+                                  <div className="flex items-center gap-2 truncate min-w-0">
+                                    <div className="bg-purple-100 dark:bg-purple-900/30 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0">
+                                      <User className="h-3 w-3 text-purple-600 dark:text-purple-400" />
+                                    </div>
+                                    <span className="font-medium truncate">{usuario.usuario}</span>
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="text-xs h-6 px-1.5"
+                                  >
+                                    Ver
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center py-4 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="bg-purple-100 dark:bg-purple-900/30 w-12 h-12 rounded-full flex items-center justify-center mb-3">
+                    <SearchIcon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <h3 className="text-base font-medium text-slate-800 dark:text-white mb-1">
+                    {search.trim() ? "No se encontraron resultados" : "Buscar cuentas"}
+                  </h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-center text-sm max-w-xs">
+                    {search.trim()
+                      ? "No encontramos coincidencias con tu búsqueda"
+                      : "Ingresa términos para encontrar cuentas o usuarios"}
                   </p>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={selectedCorreos.includes(cuenta.correo)}
-                  onChange={() => toggleSeleccion(cuenta.correo)}
-                  className="h-4 w-4 mt-1 cursor-pointer flex-shrink-0"
-                />
-              </div>
-            ))}
-          </div>
-        )}
+              )}
+            </div>
+          </TabsContent>
 
-        {resultados.length === 0 && search.trim() && !loading && (
-          <p className="text-slate-500 dark:text-slate-400 text-sm text-center mt-4">
-            No se encontraron resultados para <strong>{search}</strong>.
-          </p>
-        )}
+          <TabsContent value="detalles" className="flex-1">
+            {selectedUsuario ? (
+              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-4 h-full flex flex-col">
+                <div className="flex justify-between items-start mb-3">
+                  <h2 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                    <UserIcon className="h-5 w-5 text-purple-600" />
+                    Detalles del Usuario
+                  </h2>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-8 px-2 flex items-center gap-1"
+                    onClick={volverALista}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    Volver
+                  </Button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto">
+                  <div className="mb-4">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="bg-purple-100 dark:bg-purple-900/30 w-10 h-10 rounded-full flex items-center justify-center">
+                        <User className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-slate-800 dark:text-white">{selectedUsuario.usuario}</h3>
+                        <p className="text-slate-500 dark:text-slate-400 text-xs">ID: {selectedUsuario.id}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 text-sm">
+                      {selectedUsuario.celular && (
+                        <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50 rounded px-3 py-2">
+                          <Phone className="h-4 w-4 text-slate-500 flex-shrink-0" />
+                          <span className="truncate">{selectedUsuario.celular}</span>
+                        </div>
+                      )}
+                      {selectedUsuario.id_telegram && (
+                        <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50 rounded px-3 py-2">
+                          <MessageSquare className="h-4 w-4 text-slate-500 flex-shrink-0" />
+                          <span className="truncate">@{selectedUsuario.id_telegram}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-bold text-slate-800 dark:text-white mb-2 flex items-center gap-2">
+                      <Mail className="h-4 w-4" />
+                      Cuentas asociadas
+                    </h3>
+                    <div className="space-y-2 max-h-40 overflow-y-auto">
+                      {cuentas
+                        .filter(cuenta => cuenta.usuarios.some(u => u.id === selectedUsuario.id))
+                        .map(cuenta => (
+                          <div
+                            key={cuenta.id}
+                            className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-700/50 rounded px-3 py-2 text-sm"
+                          >
+                            <div className="flex items-center gap-2 truncate min-w-0">
+                              <Mail className="h-4 w-4 text-slate-500 flex-shrink-0" />
+                              <span className="truncate">{cuenta.correo}</span>
+                            </div>
+                            <span className="text-xs bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded whitespace-nowrap">
+                              {cuenta.usuarios.length} usuario{cuenta.usuarios.length !== 1 ? 's' : ''}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center py-4 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-800/30">
+                <div className="bg-purple-100 dark:bg-purple-900/30 w-12 h-12 rounded-full flex items-center justify-center mb-3">
+                  <UserIcon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                </div>
+                <h3 className="text-base font-medium text-slate-800 dark:text-white mb-1">
+                  Selecciona un usuario
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-center text-sm max-w-xs">
+                  Haz clic en un usuario de la lista para ver sus detalles
+                </p>
+                <Button
+                  className="mt-3 flex items-center gap-1 text-xs h-8 px-3"
+                  onClick={volverALista}
+                >
+                  <List className="h-3.5 w-3.5" />
+                  Volver a cuentas
+                </Button>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

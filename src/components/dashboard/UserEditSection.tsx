@@ -4,13 +4,14 @@ import { useEffect, useState, useRef } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SettingsIcon, RefreshCw, Loader2, User, Lock, Phone, MessageSquare, X, Check } from "lucide-react";
+import { SettingsIcon, RefreshCw, Loader2, User, Lock, Phone, MessageSquare, X, Check, User as UserPanelIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 interface Usuario {
   id: number;
   usuario: string;
+  usuario_panel: string; 
   contrasena: string;
   celular: string;
   id_telegram: string;
@@ -85,6 +86,7 @@ export const UserEditSection = () => {
       .filter(
         u =>
           u.usuario.toLowerCase().includes(term) ||
+          u.usuario_panel?.toLowerCase().includes(term) || // Incluir búsqueda por usuario_panel
           u.celular.toLowerCase().includes(term) ||
           u.id_telegram.toLowerCase().includes(term)
       )
@@ -130,7 +132,16 @@ export const UserEditSection = () => {
       const res = await fetch(`https://backcode.space/usuarios/${usuarioEncontrado.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(usuarioEncontrado),
+        body: JSON.stringify({
+          usuario: usuarioEncontrado.usuario,
+          usuario_panel: usuarioEncontrado.usuario_panel, // Incluir nuevo campo
+          contrasena: usuarioEncontrado.contrasena,
+          celular: usuarioEncontrado.celular,
+          id_telegram: usuarioEncontrado.id_telegram,
+          administrator: usuarioEncontrado.administrator,
+          dueno: usuarioEncontrado.dueno,
+          cliente: usuarioEncontrado.cliente
+        }),
       });
       if (!res.ok) throw new Error('Error al guardar en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
@@ -199,7 +210,7 @@ export const UserEditSection = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onFocus={() => setShowSuggestions(true)}
-              placeholder="Buscar por nombre, teléfono o ID de Telegram..."
+              placeholder="Buscar por nombre, usuario panel, teléfono o ID de Telegram..."
               className="h-11 pl-10"
             />
             <User className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
@@ -215,10 +226,11 @@ export const UserEditSection = () => {
                     <div className="bg-slate-100 dark:bg-slate-700 rounded-full p-2">
                       <User className="h-4 w-4" />
                     </div>
-                    <div>
-                      <div className="font-medium">{user.usuario}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {user.celular} | @{user.id_telegram}
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{user.usuario}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {user.usuario_panel && `Panel: ${user.usuario_panel} • `}
+                        {user.celular} • @{user.id_telegram}
                       </div>
                     </div>
                   </li>
@@ -238,7 +250,7 @@ export const UserEditSection = () => {
             {/* Información básica */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <User className="h-4 w-4" />
                   Nombre de usuario
                 </label>
@@ -250,7 +262,22 @@ export const UserEditSection = () => {
               </div>
               
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <UserPanelIcon className="h-4 w-4" />
+                  Usuario Panel
+                </label>
+                <Input
+                  value={usuarioEncontrado.usuario_panel || ''}
+                  onChange={(e) => handleChange('usuario_panel', e.target.value)}
+                  className="h-11"
+                  placeholder="Nombre de usuario para el panel"
+                />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <Lock className="h-4 w-4" />
                   Contraseña
                 </label>
@@ -266,7 +293,7 @@ export const UserEditSection = () => {
             {/* Información de contacto */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <Phone className="h-4 w-4" />
                   Número WhatsApp
                 </label>
@@ -278,7 +305,7 @@ export const UserEditSection = () => {
               </div>
               
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <MessageSquare className="h-4 w-4" />
                   ID Telegram
                 </label>

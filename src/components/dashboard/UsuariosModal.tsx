@@ -143,7 +143,7 @@ export const UsuariosModal = ({ isOpen, onClose, usuarios }: UsuariosModalProps)
                 className="border rounded-md px-3 py-2 bg-white dark:bg-slate-800 text-sm"
               >
                 <option value="todos">Todos</option>
-                <option value="dueno">Dueños</option>
+                {/* <option value="dueno">Dueños</option> */}
                 <option value="cliente">Clientes</option>
                 <option value="administrator">Administradores</option>
               </select>
