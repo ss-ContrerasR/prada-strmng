@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 interface Usuario {
   id: number;
   usuario: string;
-  usuario_panel: string; 
+  usuario_panel: string;
   contrasena: string;
   celular: string;
   id_telegram: string;
@@ -28,7 +28,6 @@ export const UserEditSection = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  
   const searchRef = useRef<HTMLDivElement>(null);
 
   const fetchUsuarios = async () => {
@@ -51,11 +50,7 @@ export const UserEditSection = () => {
       setUsuarios(data.usuarios || []);
       toast.success("Usuarios recargados correctamente.");
     } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error("Error al cargar los usuarios. " + error.message);
-      } else {
-        toast.error("Error inesperado al cargar los usuarios.");
-      }
+      toast.error("Error al cargar los usuarios. " + (error instanceof Error ? error.message : ""));
     } finally {
       setLoading(false);
     }
@@ -63,14 +58,13 @@ export const UserEditSection = () => {
 
   useEffect(() => {
     fetchUsuarios();
-    
-    // Cerrar el dropdown al hacer clic fuera del área de búsqueda
+
     const handleClickOutside = (event: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
         setShowSuggestions(false);
       }
     };
-    
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -82,15 +76,13 @@ export const UserEditSection = () => {
     }
 
     const term = search.toLowerCase();
-    const matches = usuarios
-      .filter(
-        u =>
-          u.usuario.toLowerCase().includes(term) ||
-          u.usuario_panel?.toLowerCase().includes(term) || // Incluir búsqueda por usuario_panel
-          u.celular.toLowerCase().includes(term) ||
-          u.id_telegram.toLowerCase().includes(term)
-      )
-      .slice(0, 5);
+    const matches = usuarios.filter(
+      u =>
+        u.usuario.toLowerCase().includes(term) ||
+        u.usuario_panel?.toLowerCase().includes(term) ||
+        u.celular.toLowerCase().includes(term) ||
+        u.id_telegram.toLowerCase().includes(term)
+    ).slice(0, 5);
 
     setSugerencias(matches);
     setShowSuggestions(true);
@@ -100,7 +92,7 @@ export const UserEditSection = () => {
     setUsuarioEncontrado({ ...user });
     setSearch(user.usuario);
     setSugerencias([]);
-    setShowSuggestions(false); // Cerrar el dropdown al seleccionar
+    setShowSuggestions(false);
     toast.success(`Usuario "${user.usuario}" seleccionado.`);
   };
 
@@ -108,7 +100,7 @@ export const UserEditSection = () => {
     setUsuarioEncontrado(null);
     setSearch('');
     setSugerencias([]);
-    setShowSuggestions(true); // Mostrar sugerencias al limpiar
+    setShowSuggestions(true);
   };
 
   const handleChange = (key: keyof Usuario, value: string | boolean) => {
@@ -134,7 +126,7 @@ export const UserEditSection = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           usuario: usuarioEncontrado.usuario,
-          usuario_panel: usuarioEncontrado.usuario_panel, // Incluir nuevo campo
+          usuario_panel: usuarioEncontrado.usuario_panel,
           contrasena: usuarioEncontrado.contrasena,
           celular: usuarioEncontrado.celular,
           id_telegram: usuarioEncontrado.id_telegram,
@@ -145,13 +137,9 @@ export const UserEditSection = () => {
       });
       if (!res.ok) throw new Error('Error al guardar en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
-      await fetchUsuarios(); // Refresca lista
+      await fetchUsuarios();
     } catch (error: unknown) {
-      if (error instanceof Error) {
-        toast.error("Error al guardar los cambios. " + error.message);
-      } else {
-        toast.error("Error inesperado al guardar los cambios.");
-      }
+      toast.error("Error al guardar los cambios. " + (error instanceof Error ? error.message : ""));
     } finally {
       setSaving(false);
     }
@@ -172,7 +160,6 @@ export const UserEditSection = () => {
               </CardDescription>
             </div>
           </div>
-          
           <Button
             variant="outline"
             size="sm"
@@ -187,16 +174,15 @@ export const UserEditSection = () => {
       </CardHeader>
 
       <CardContent className="space-y-5">
-        {/* Búsqueda con sugerencias */}
         <div className="relative" ref={searchRef}>
           <div className="flex items-center gap-2">
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
               Buscar usuario
             </label>
             {usuarioEncontrado && (
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className="text-xs h-6 px-2"
                 onClick={clearSelection}
               >
@@ -204,7 +190,6 @@ export const UserEditSection = () => {
               </Button>
             )}
           </div>
-          
           <div className="relative mt-1">
             <Input
               value={search}
@@ -214,7 +199,6 @@ export const UserEditSection = () => {
               className="h-11 pl-10"
             />
             <User className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-            
             {sugerencias.length > 0 && showSuggestions && (
               <ul className="absolute z-50 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mt-1 w-full rounded-md shadow-lg max-h-60 overflow-y-auto">
                 {sugerencias.map((user) => (
@@ -247,7 +231,6 @@ export const UserEditSection = () => {
           </div>
         ) : usuarioEncontrado ? (
           <div className="space-y-6">
-            {/* Información básica */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
@@ -255,26 +238,26 @@ export const UserEditSection = () => {
                   Nombre de usuario
                 </label>
                 <Input
-                  value={usuarioEncontrado.usuario}
+                  value={usuarioEncontrado.usuario ?? ''}
                   onChange={(e) => handleChange('usuario', e.target.value)}
                   className="h-11"
                 />
               </div>
-              
+
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <UserPanelIcon className="h-4 w-4" />
                   Usuario Panel
                 </label>
                 <Input
-                  value={usuarioEncontrado.usuario_panel || ''}
+                  value={usuarioEncontrado.usuario_panel ?? ''}
                   onChange={(e) => handleChange('usuario_panel', e.target.value)}
                   className="h-11"
                   placeholder="Nombre de usuario para el panel"
                 />
               </div>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
@@ -283,14 +266,13 @@ export const UserEditSection = () => {
                 </label>
                 <Input
                   type="password"
-                  value={usuarioEncontrado.contrasena}
+                  value={usuarioEncontrado.contrasena ?? ''}
                   onChange={(e) => handleChange('contrasena', e.target.value)}
                   className="h-11"
                 />
               </div>
             </div>
-            
-            {/* Información de contacto */}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
@@ -298,26 +280,25 @@ export const UserEditSection = () => {
                   Número WhatsApp
                 </label>
                 <Input
-                  value={usuarioEncontrado.celular}
+                  value={usuarioEncontrado.celular ?? ''}
                   onChange={(e) => handleChange('celular', e.target.value)}
                   className="h-11"
                 />
               </div>
-              
+
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <MessageSquare className="h-4 w-4" />
                   ID Telegram
                 </label>
                 <Input
-                  value={usuarioEncontrado.id_telegram}
+                  value={usuarioEncontrado.id_telegram ?? ''}
                   onChange={(e) => handleChange('id_telegram', e.target.value)}
                   className="h-11"
                 />
               </div>
             </div>
-            
-            {/* Tipo de usuario */}
+
             <div className="pt-2">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">
                 Tipo de usuario
@@ -335,7 +316,7 @@ export const UserEditSection = () => {
                   {usuarioEncontrado.administrator && <Check className="h-4 w-4" />}
                   Administrador
                 </Button>
-                
+
                 <Button
                   type="button"
                   variant={usuarioEncontrado.cliente ? "default" : "outline"}
@@ -350,8 +331,7 @@ export const UserEditSection = () => {
                 </Button>
               </div>
             </div>
-            
-            {/* Botón de guardar */}
+
             <Button
               onClick={handleSave}
               disabled={saving}
@@ -370,7 +350,7 @@ export const UserEditSection = () => {
           <div className="flex flex-col items-center justify-center py-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-800/50">
             <User className="h-10 w-10 text-slate-400 mb-3" />
             <p className="text-slate-500 dark:text-slate-400 text-center">
-              {search.length > 0 
+              {search.length > 0
                 ? "No se encontraron usuarios. Intenta con otro término."
                 : "Busca un usuario para comenzar a editar"}
             </p>

@@ -103,11 +103,6 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
   };
 
   const eliminarCuenta = async (id: number) => {
-    if (!currentUserId) {
-      toast.error("ID de usuario no encontrado");
-      return false;
-    }
-
     const correoObj = correos.find(c => c.id === id);
     if (!correoObj) {
       toast.error("Cuenta no encontrada");
@@ -116,9 +111,11 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
 
     try {
       const queryParams = new URLSearchParams({ dueno: String(isDueno) });
+      
+      // CORRECCIÓN: Usar el userId del prop (usuario seleccionado) como creador
       const payload = {
         correo: correoObj.correo,
-        creador: currentUserId,
+        creador: userId, // <--- Cambio importante aquí
         dueno: 0
       };
 
@@ -152,7 +149,7 @@ export const UserEmailsModal = ({ userId, userName }: UserEmailsModalProps) => {
   };
 
   const handleDelete = async () => {
-    if (selected.length === 0 || !currentUserId) return;
+    if (selected.length === 0) return;
 
     setDeleting(true);
     try {
