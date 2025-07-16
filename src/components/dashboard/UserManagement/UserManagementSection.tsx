@@ -250,7 +250,7 @@ export const UserManagementSection = ({ userId }: Props) => {
                   </div>
                 </div>
                 
-                <div className="mt-3 flex justify-between">
+                {/* <div className="mt-3 flex justify-between">
                   <Button 
                     variant="ghost" 
                     size="sm"
@@ -267,7 +267,7 @@ export const UserManagementSection = ({ userId }: Props) => {
                   <div className="text-xs text-slate-500 dark:text-slate-400">
                     ID: {user.id}
                   </div>
-                </div>
+                </div> */}
                 
                 {expandedUser === user.id && (
                   <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-sm">
@@ -299,13 +299,15 @@ export const UserManagementSection = ({ userId }: Props) => {
                       </div>
                     </div>
                     
-                    <div className="mt-4 flex justify-end">
+                    {/* <div className="mt-4 flex justify-end">
                       <Button variant="outline" size="sm">
                         Editar usuario
                       </Button>
-                    </div>
+                    </div> */}
                   </div>
                 )}
+
+                
               </div>
             ))
           )}
