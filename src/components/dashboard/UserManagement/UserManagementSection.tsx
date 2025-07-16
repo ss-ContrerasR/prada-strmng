@@ -7,7 +7,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
-  Mail, ClipboardList, RefreshCcw, Phone, Search, X, Users, User, ChevronDown, ChevronUp
+  Mail, ClipboardList, RefreshCcw, Phone, Search, X, Users,
+  User
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +39,6 @@ export const UserManagementSection = ({ userId }: Props) => {
   const [refreshing, setRefreshing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(10);
   const [sortConfig, setSortConfig] = useState({ key: 'usuario', direction: 'ascending' });
-  const [expandedUser, setExpandedUser] = useState<number | null>(null);
 
   const fetchData = useCallback(async () => {
     setRefreshing(true);
@@ -170,10 +170,6 @@ export const UserManagementSection = ({ userId }: Props) => {
               className="text-sm flex items-center gap-1"
             >
               Orden: {sortConfig.direction === 'ascending' ? 'A-Z' : 'Z-A'}
-              {sortConfig.direction === 'ascending' 
-                ? <ChevronDown className="h-4 w-4" /> 
-                : <ChevronUp className="h-4 w-4" />
-              }
             </Button>
           </div>
         </div>
@@ -209,9 +205,7 @@ export const UserManagementSection = ({ userId }: Props) => {
             filtered.slice(0, visibleCount).map((user) => (
               <div
                 key={user.id}
-                className={`mb-4 p-4 border rounded-xl bg-white dark:bg-slate-800 shadow-sm transition-all ${
-                  expandedUser === user.id ? 'border-purple-300 dark:border-purple-700' : 'border-slate-200 dark:border-slate-700'
-                }`}
+                className="mb-4 p-4 border rounded-xl bg-white dark:bg-slate-800 shadow-sm transition-all border-slate-200 dark:border-slate-700"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1">
@@ -249,65 +243,6 @@ export const UserManagementSection = ({ userId }: Props) => {
                     <UserEmailsModal userId={user.id} userName={user.usuario} />
                   </div>
                 </div>
-                
-                {/* <div className="mt-3 flex justify-between">
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={() => setExpandedUser(expandedUser === user.id ? null : user.id)}
-                    className="text-sm flex items-center gap-1 text-slate-500 dark:text-slate-400"
-                  >
-                    {expandedUser === user.id ? 'Ver menos' : 'Ver más detalles'}
-                    {expandedUser === user.id 
-                      ? <ChevronUp className="h-4 w-4" /> 
-                      : <ChevronDown className="h-4 w-4" />
-                    }
-                  </Button>
-                  
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    ID: {user.id}
-                  </div>
-                </div> */}
-                
-                {expandedUser === user.id && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-sm">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="font-medium text-slate-700 dark:text-slate-300">Roles:</p>
-                        <div className="mt-1">
-                          <UserRoleBadge
-                            dueno={user.dueno}
-                            cliente={user.cliente}
-                            administrator={user.administrator}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-700 dark:text-slate-300">Contacto:</p>
-                        <div className="mt-1 space-y-1">
-                          {user.celular && (
-                            <p className="flex items-center">
-                              <Phone className="mr-2" size={14} /> {user.celular}
-                            </p>
-                          )}
-                          {user.id_telegram && (
-                            <p className="flex items-center">
-                              <Mail className="mr-2" size={14} /> @{user.id_telegram}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* <div className="mt-4 flex justify-end">
-                      <Button variant="outline" size="sm">
-                        Editar usuario
-                      </Button>
-                    </div> */}
-                  </div>
-                )}
-
-                
               </div>
             ))
           )}
