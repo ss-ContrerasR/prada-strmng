@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { SearchIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, Mail, Users, X, List, User as UserIcon, Phone, MessageSquare } from 'lucide-react';
+import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, Mail, X, List, User as UserIcon, Phone, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Dueno {
