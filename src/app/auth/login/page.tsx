@@ -1,74 +1,151 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import Cookies from 'js-cookie';
+import CryptoJS from 'crypto-js';
+import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+
+// Componentes UI
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import Cookies from 'js-cookie';
-import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import CryptoJS from 'crypto-js';
-// import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
-const SECRET_KEY = process.env.NEXT_PUBLIC_CRYPTO_SECRET || 'exness2nflxndsny';
+// Configuración de seguridad
+const SECRET_KEY = process.env.NEXT_PUBLIC_CRYPTO_SECRET;
+if (!SECRET_KEY) {
+  console.error('CRYPTO_SECRET is not defined in environment variables');
+}
 
 export default function LoginForm() {
-  const [usuario, setUsuario] = useState('');
-  const [contrasena, setContrasena] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  
+  // Estados del formulario
+  const [formData, setFormData] = useState({
+    usuario: '',
+    contrasena: '',
+    rememberMe: false
+  });
+  
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const router = useRouter();
-  const formRef = useRef<HTMLFormElement>(null);
 
+  /**
+   * Cargar credenciales recordadas al montar el componente
+   */
   useEffect(() => {
-    const savedRememberMe = Cookies.get('rememberMe') === 'true';
-    
-    if (savedRememberMe) {
-      const encryptedUser = localStorage.getItem('rememberedUsuario');
-      const encryptedPass = localStorage.getItem('rememberedContrasena');
+    const loadRememberedCredentials = () => {
+      const savedRememberMe = Cookies.get('rememberMe') === 'true';
       
-      if (encryptedUser && encryptedPass) {
-        try {
-          const bytesUser = CryptoJS.AES.decrypt(encryptedUser, SECRET_KEY);
-          const bytesPass = CryptoJS.AES.decrypt(encryptedPass, SECRET_KEY);
-          
-          const decryptedUser = bytesUser.toString(CryptoJS.enc.Utf8);
-          const decryptedPass = bytesPass.toString(CryptoJS.enc.Utf8);
-          
-          setUsuario(decryptedUser);
-          setContrasena(decryptedPass);
-          setRememberMe(true);
-        } catch (err) {
-          console.error('Error al desencriptar credenciales:', err);
-          localStorage.removeItem('rememberedUsuario');
-          localStorage.removeItem('rememberedContrasena');
-          Cookies.remove('rememberMe');
+      if (savedRememberMe && SECRET_KEY) {
+        const encryptedUser = localStorage.getItem('rememberedUsuario');
+        const encryptedPass = localStorage.getItem('rememberedContrasena');
+        
+        if (encryptedUser && encryptedPass) {
+          try {
+            const bytesUser = CryptoJS.AES.decrypt(encryptedUser, SECRET_KEY);
+            const bytesPass = CryptoJS.AES.decrypt(encryptedPass, SECRET_KEY);
+            
+            const decryptedUser = bytesUser.toString(CryptoJS.enc.Utf8);
+            const decryptedPass = bytesPass.toString(CryptoJS.enc.Utf8);
+            
+            setFormData({
+              usuario: decryptedUser,
+              contrasena: decryptedPass,
+              rememberMe: true
+            });
+          } catch (err) {
+            console.error('Error al desencriptar credenciales:', err);
+            clearRememberedCredentials();
+          }
         }
       }
-    }
+    };
+
+    loadRememberedCredentials();
   }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  /**
+   * Limpiar credenciales almacenadas
+   */
+  const clearRememberedCredentials = useCallback(() => {
+    localStorage.removeItem('rememberedUsuario');
+    localStorage.removeItem('rememberedContrasena');
+    Cookies.remove('rememberMe');
+  }, []);
+
+  /**
+   * Limpiar datos de sesión
+   */
+  const clearSessionData = useCallback(() => {
+    Cookies.remove('auth');
+    ['userId', 'username', 'userData', 'isDueno', 'sessionExpiration'].forEach(key => {
+      localStorage.removeItem(key);
+    });
+  }, []);
+
+  /**
+   * Manejar cambio en los campos del formulario
+   */
+  const handleInputChange = useCallback((field: keyof typeof formData, value: string | boolean) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  }, []);
+
+  /**
+   * Alternar visibilidad de contraseña
+   */
+  const togglePasswordVisibility = useCallback(() => {
+    setShowPassword(prev => !prev);
+  }, []);
+
+  /**
+   * Guardar credenciales recordadas
+   */
+  const saveRememberedCredentials = useCallback(() => {
+    if (!SECRET_KEY) return;
+    
+    const encryptedUser = CryptoJS.AES.encrypt(formData.usuario, SECRET_KEY).toString();
+    const encryptedPass = CryptoJS.AES.encrypt(formData.contrasena, SECRET_KEY).toString();
+    
+    localStorage.setItem('rememberedUsuario', encryptedUser);
+    localStorage.setItem('rememberedContrasena', encryptedPass);
+    
+    Cookies.set('rememberMe', 'true', {
+      expires: 30,
+      secure: true,
+      sameSite: 'strict',
+    });
+  }, [formData]);
+
+  /**
+   * Manejar el proceso de login
+   */
+  const handleLogin = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    if (!usuario.trim() || !contrasena) {
+    // Validar campos requeridos
+    if (!formData.usuario.trim() || !formData.contrasena) {
       setError('Por favor completa todos los campos');
       setLoading(false);
       return;
     }
 
     try {
+      // Autenticación con el servidor
       const res = await fetch('https://backcode.space/login/login/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usuario, contrasena }),
+        body: JSON.stringify({ 
+          usuario: formData.usuario, 
+          contrasena: formData.contrasena 
+        }),
       });
 
       if (!res.ok) {
@@ -79,7 +156,14 @@ export default function LoginForm() {
       const data = await res.json();
       const user = Array.isArray(data) ? data[0] : data;
 
-      // Guardar en cookies
+      // Verificar si el usuario es un cliente
+      if (user.cliente) {
+        clearRememberedCredentials();
+        clearSessionData();
+        throw new Error('El usuario no tiene acceso al panel. Verifica que sea un administrador para poder ingresar.');
+      }
+
+      // Guardar datos de sesión
       Cookies.set('auth', JSON.stringify({ user }), {
         path: '/',
         expires: 1, // 1 día
@@ -87,46 +171,36 @@ export default function LoginForm() {
         secure: process.env.NODE_ENV === 'production',
       });
 
-      // Guardar en localStorage
       localStorage.setItem('userId', String(user.id));
       localStorage.setItem('username', user.usuario);
       localStorage.setItem('userData', JSON.stringify(user));
       localStorage.setItem('isDueno', JSON.stringify(user.dueno));
+      localStorage.setItem('sessionExpiration', (Date.now() + 86400000).toString());
 
-      // Configurar tiempo de expiración
-      const expirationTime = Date.now() + 86400000; // 1 Día
-      localStorage.setItem('sessionExpiration', expirationTime.toString());
-
-      if (rememberMe) {
-        const encryptedUser = CryptoJS.AES.encrypt(usuario, SECRET_KEY).toString();
-        const encryptedPass = CryptoJS.AES.encrypt(contrasena, SECRET_KEY).toString();
-        
-        localStorage.setItem('rememberedUsuario', encryptedUser);
-        localStorage.setItem('rememberedContrasena', encryptedPass);
-        
-        Cookies.set('rememberMe', 'true', {
-          expires: 30, // 30 días
-          secure: true,
-          sameSite: 'strict',
-        });
+      // Manejar "Recuérdame"
+      if (formData.rememberMe) {
+        saveRememberedCredentials();
       } else {
-        localStorage.removeItem('rememberedUsuario');
-        localStorage.removeItem('rememberedContrasena');
-        Cookies.remove('rememberMe');
+        clearRememberedCredentials();
       }
 
+      // Limpiar contraseña del estado
+      setFormData(prev => ({ ...prev, contrasena: '' }));
+      
+      // Redirigir al dashboard
       router.push('/dashboard');
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error desconocido';
       setError(errorMessage);
+      
+      // Limpiar campos si es cliente
+      if (errorMessage.includes('no tiene acceso')) {
+        setFormData({ usuario: '', contrasena: '', rememberMe: false });
+      }
     } finally {
       setLoading(false);
     }
-  };
-
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
+  }, [formData, router, clearRememberedCredentials, saveRememberedCredentials, clearSessionData]);
 
   return (
     <motion.div
@@ -180,8 +254,8 @@ export default function LoginForm() {
               <Input
                 type="text"
                 placeholder="usuario@dominio.com"
-                value={usuario}
-                onChange={(e) => setUsuario(e.target.value)}
+                value={formData.usuario}
+                onChange={(e) => handleInputChange('usuario', e.target.value)}
                 disabled={loading}
                 className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500"
                 name="usuario"
@@ -197,8 +271,8 @@ export default function LoginForm() {
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  value={contrasena}
-                  onChange={(e) => setContrasena(e.target.value)}
+                  value={formData.contrasena}
+                  onChange={(e) => handleInputChange('contrasena', e.target.value)}
                   disabled={loading}
                   className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 pr-10"
                   name="contrasena"
@@ -223,8 +297,8 @@ export default function LoginForm() {
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="rememberMe"
-                checked={rememberMe}
-                onCheckedChange={(checked) => setRememberMe(!!checked)}
+                checked={formData.rememberMe}
+                onCheckedChange={(checked) => handleInputChange('rememberMe', !!checked)}
                 disabled={loading}
                 className="border-slate-600 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
               />
