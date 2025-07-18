@@ -25,6 +25,10 @@ const generateRandomSuffix = (length = 6) => {
   return Array.from({ length }, () => charset[Math.floor(Math.random() * charset.length)]).join('');
 };
 
+interface CuentaCorreo {
+  correo: string;
+}
+
 interface Usuario {
   id: number;
   usuario: string;
@@ -65,28 +69,28 @@ export const AddUserSection = () => {
   // Cargar usuarios desde caché o API
   const loadUsuarios = useCallback(async (forceReload = false) => {
     if (!authUserId) return;
-    
+
     // Verificar si ya tenemos usuarios en caché
     const cachedUsuarios = localStorage.getItem('cachedUsuarios');
     const cacheTimestamp = localStorage.getItem('usuariosCacheTimestamp');
     const cacheExpired = cacheTimestamp && Date.now() - parseInt(cacheTimestamp) > 300000; // 5 minutos
-    
+
     if (cachedUsuarios && !forceReload && !cacheExpired) {
       setUsuarios(JSON.parse(cachedUsuarios));
       return;
     }
 
     setReloadingUsuarios(true);
-    
+
     try {
       const res = await fetch(`https://backcode.space/menu/${authUserId}`);
       if (!res.ok) throw new Error('Error al obtener usuarios');
-      
+
       const data = await res.json();
       const userList = data.usuarios || [];
-      
+
       setUsuarios(userList);
-      
+
       // Guardar en caché
       localStorage.setItem('cachedUsuarios', JSON.stringify(userList));
       localStorage.setItem('usuariosCacheTimestamp', Date.now().toString());
@@ -112,9 +116,9 @@ export const AddUserSection = () => {
     }
 
     const term = search.trim().toLowerCase();
-    
+
     // Buscar coincidencias exactas primero
-    const exactMatches = usuarios.filter(u => 
+    const exactMatches = usuarios.filter(u =>
       u.usuario.toLowerCase() === term ||
       u.celular === term ||
       u.id_telegram?.toLowerCase() === term
@@ -127,7 +131,7 @@ export const AddUserSection = () => {
     }
 
     // Si no hay exactas, buscar coincidencias parciales
-    const partialMatches = usuarios.filter(u => 
+    const partialMatches = usuarios.filter(u =>
       u.usuario.toLowerCase().includes(term) ||
       (u.celular || '').includes(term) ||
       (u.id_telegram || '').toLowerCase().includes(term)
@@ -140,7 +144,7 @@ export const AddUserSection = () => {
   const handleSearchKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      
+
       if (filteredUsuarios.length > 0) {
         setSelectedUser(filteredUsuarios[0]);
         setIsSearchFocused(false);
@@ -268,13 +272,14 @@ export const AddUserSection = () => {
 
       // Mostrar resultados con sonner
       const data = await res.json();
-      
+
       // Transformar datos para el toast
-      const creadas = data.creadas?.map((c: any) => c.correo) || [];
-      const omitidas = data.omitidas?.map((o: any) => o.correo) || [];
-      const aduenadas = data.aduenadas?.map((a: any) => a.correo) || [];
-      const otros_clientes = data.otros_clientes?.map((oc: any) => oc.correo) || [];
-      
+      const creadas = (data.creadas as CuentaCorreo[])?.map((c) => c.correo) || [];
+      const omitidas = (data.omitidas as CuentaCorreo[])?.map((o) => o.correo) || [];
+      const aduenadas = (data.aduenadas as CuentaCorreo[])?.map((a) => a.correo) || [];
+      const otros_clientes = (data.otros_clientes as CuentaCorreo[])?.map((oc) => oc.correo) || [];
+
+
       toast.custom(
         t => (
           <AssignmentResultToast
@@ -290,7 +295,7 @@ export const AddUserSection = () => {
           position: 'top-right',
         }
       );
-      
+
       setCorreos('');
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : 'Error desconocido al asignar cuentas';
@@ -379,7 +384,7 @@ export const AddUserSection = () => {
                   </span>
                 )}
               </div>
-              
+
               <div className="relative" ref={searchRef}>
                 {selectedUser ? (
                   <div className="flex items-center justify-between p-3 border rounded-lg bg-slate-50 dark:bg-slate-800">
@@ -455,8 +460,8 @@ export const AddUserSection = () => {
                           ))
                         ) : (
                           <div className="p-3 text-center text-slate-500 dark:text-slate-400">
-                            {usuarios.length === 0 
-                              ? "No hay usuarios disponibles" 
+                            {usuarios.length === 0
+                              ? "No hay usuarios disponibles"
                               : "No se encontraron coincidencias"}
                           </div>
                         )}
