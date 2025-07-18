@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -27,9 +27,12 @@ import {
   LayoutPanelLeft,
   CircleUserRound,
   RefreshCw,
-} from 'lucide-react'; // Añadimos RefreshCw
+  AlertCircle
+} from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
-import { Button } from '@/components/ui/button'; // Añadimos Button
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
 
 interface Usuario {
   id: number;
@@ -49,12 +52,56 @@ interface Cuenta {
 }
 
 function Dashboard() {
+  const router = useRouter();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false); // Nuevo estado para el spinner
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const cerrarSesion = () => {
+    Cookies.remove('auth');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('username');
+    localStorage.removeItem('userData');
+    localStorage.removeItem('isDueno');
+    localStorage.removeItem('sessionExpiration');
+    router.push('/auth/login');
+  };
+
+  useEffect(() => {
+    const verificarSesion = () => {
+      const expirationTime = localStorage.getItem('sessionExpiration');
+      if (!expirationTime) return;
+      
+      const tiempoRestante = Number(expirationTime) - Date.now();
+      
+      if (tiempoRestante <= 0) {
+        setSessionExpired(true);
+        if (sessionTimer.current) {
+          clearTimeout(sessionTimer.current);
+        }
+      } else {
+        sessionTimer.current = setTimeout(() => {
+          setSessionExpired(true);
+        }, tiempoRestante);
+      }
+    };
+
+    verificarSesion();
+
+    const interval = setInterval(verificarSesion, 10000);
+
+    return () => {
+      clearInterval(interval);
+      if (sessionTimer.current) {
+        clearTimeout(sessionTimer.current);
+      }
+    };
+  }, []);
 
   const fetchData = async () => {
     try {
@@ -78,7 +125,6 @@ function Dashboard() {
     fetchData();
   }, []);
 
-  // Función para manejar la recarga
   const handleRefresh = () => {
     setIsRefreshing(true);
     fetchData();
@@ -97,7 +143,6 @@ function Dashboard() {
         <div className="max-w-7xl mx-auto space-y-8">
           <HeaderSection />
 
-          {/* Sección de estadísticas con botón de recarga */}
           <div className="flex justify-between items-center">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 flex-1">
               <StatCard
@@ -119,7 +164,6 @@ function Dashboard() {
             </div>
           </div>
 
-          {/* Contenido principal */}
           <div className="flex flex-col lg:flex-row lg:space-x-6 gap-6">
             <div className="flex flex-col space-y-6 lg:flex-1 lg:max-w-[66%]">
               <AddUserSection />
@@ -145,7 +189,6 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Modal de correos */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
@@ -205,6 +248,31 @@ function Dashboard() {
               </tbody>
             </table>
           </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={sessionExpired} onOpenChange={() => {}}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center text-2xl">Sesión Expirada</DialogTitle>
+            <DialogDescription className="text-center mt-4">
+              <AlertCircle className="h-16 w-16 mx-auto text-yellow-500 mb-4" />
+              <p className="text-lg font-medium">
+                Su sesión ha expirado por inactividad
+              </p>
+              <p className="mt-2 text-base">
+                Por favor, inicie sesión nuevamente para continuar
+              </p>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center mt-6">
+            <Button 
+              onClick={cerrarSesion}
+              className="w-full bg-purple-600 text-white hover:bg-purple-700" 
+            >
+              Volver al Inicio de Sesión
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </ThemeProvider>

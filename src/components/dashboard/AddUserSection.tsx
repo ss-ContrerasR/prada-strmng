@@ -8,9 +8,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
 import { motion } from 'framer-motion';
-import { Phone, Send, PlusCircle, Mail, X, RefreshCw, XCircle } from 'lucide-react';
+import { Phone, Send, PlusCircle, Mail, X, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { AssignmentResultToast } from '../AssignmentResultToast';
 
 // Función para generar contraseña aleatoria
 const generatePassword = (length = 10) => {
@@ -18,7 +19,7 @@ const generatePassword = (length = 10) => {
   return Array.from({ length }, () => charset[Math.floor(Math.random() * charset.length)]).join('');
 };
 
-// Función para generar el sufijo aleatorio (6 caracteres alfanuméricos)
+// Función para generar el sufijo aleatorio
 const generateRandomSuffix = (length = 6) => {
   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   return Array.from({ length }, () => charset[Math.floor(Math.random() * charset.length)]).join('');
@@ -35,137 +36,6 @@ interface ErrorDetail {
   msg: string;
   [key: string]: unknown;
 }
-
-// Componente para mostrar resultados de asignación
-const AssignmentResultToast = ({ 
-  creadas, 
-  omitidas, 
-  aduenadas, 
-  otros_clientes,
-  onClose
-}: {
-  creadas: Array<{ id: number; correo: string }>;
-  omitidas: Array<{ id: number; correo: string }>;
-  aduenadas: Array<{ id: number; correo: string }>;
-  otros_clientes: Array<{ id: number; correo: string }>;
-  onClose: () => void;
-}) => {
-  const total = creadas.length + omitidas.length + aduenadas.length + otros_clientes.length;
-  
-  return (
-    <div className="w-full max-w-md rounded-lg border bg-background shadow-lg">
-      <div className="p-4">
-        <div className="flex justify-between items-start mb-2">
-          <h3 className="text-lg font-bold text-foreground">
-            Resultado de asignación de correos
-          </h3>
-          <button 
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
-            aria-label="Cerrar notificación"
-          >
-            <XCircle className="h-5 w-5" />
-          </button>
-        </div>
-        
-        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-          {/* Cuentas creadas */}
-          {creadas.length > 0 && (
-            <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-3">
-              <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500/20">
-                  {creadas.length}
-                </div>
-                <span className="font-medium">Cuentas creadas</span>
-              </div>
-              <ul className="mt-2 ml-2 space-y-1">
-                {creadas.map((c, idx) => (
-                  <li 
-                    key={idx} 
-                    className="truncate text-sm text-green-700 dark:text-green-300"
-                  >
-                    {c.correo}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Cuentas aduenadas */}
-          {aduenadas.length > 0 && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/20">
-                  {aduenadas.length}
-                </div>
-                <span className="font-medium">Ya eran del cliente</span>
-              </div>
-              <ul className="mt-2 ml-2 space-y-1">
-                {aduenadas.map((a, idx) => (
-                  <li 
-                    key={idx} 
-                    className="truncate text-sm text-amber-700 dark:text-amber-300"
-                  >
-                    {a.correo}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Cuentas en otros clientes */}
-          {otros_clientes.length > 0 && (
-            <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-3">
-              <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500/20">
-                  {otros_clientes.length}
-                </div>
-                <span className="font-medium">En otros clientes</span>
-              </div>
-              <ul className="mt-2 ml-2 space-y-1">
-                {otros_clientes.map((oc, idx) => (
-                  <li 
-                    key={idx} 
-                    className="truncate text-sm text-orange-700 dark:text-orange-300"
-                  >
-                    {oc.correo}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Cuentas omitidas */}
-          {omitidas.length > 0 && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3">
-              <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500/20">
-                  {omitidas.length}
-                </div>
-                <span className="font-medium">Cuentas omitidas</span>
-              </div>
-              <ul className="mt-2 ml-2 space-y-1">
-                {omitidas.map((o, idx) => (
-                  <li 
-                    key={idx} 
-                    className="truncate text-sm text-red-700 dark:text-red-300"
-                  >
-                    {o.correo}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-        
-        <div className="mt-4 flex justify-between text-sm text-muted-foreground">
-          <span>Total procesado: {total}</span>
-          <span>{new Date().toLocaleTimeString()}</span>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const AddUserSection = () => {
   const [formData, setFormData] = useState({
@@ -303,7 +173,7 @@ export const AddUserSection = () => {
     const payload = {
       usuario: formData.nombre,
       usuario_panel: usuarioPanel,
-      contrasena: contrasena, // Contraseña generada
+      contrasena: contrasena,
       administrator: formData.rol === 'administrador',
       cliente: formData.rol === 'cliente',
       dueno: formData.rol === 'dueno',
@@ -399,18 +269,24 @@ export const AddUserSection = () => {
       // Mostrar resultados con sonner
       const data = await res.json();
       
+      // Transformar datos para el toast
+      const creadas = data.creadas?.map((c: any) => c.correo) || [];
+      const omitidas = data.omitidas?.map((o: any) => o.correo) || [];
+      const aduenadas = data.aduenadas?.map((a: any) => a.correo) || [];
+      const otros_clientes = data.otros_clientes?.map((oc: any) => oc.correo) || [];
+      
       toast.custom(
         t => (
           <AssignmentResultToast
-            creadas={data.creadas || []}
-            omitidas={data.omitidas || []}
-            aduenadas={data.aduenadas || []}
-            otros_clientes={data.otros_clientes || []}
+            creadas={creadas}
+            omitidas={omitidas}
+            aduenadas={aduenadas}
+            otros_clientes={otros_clientes}
             onClose={() => toast.dismiss(t)}
           />
         ),
         {
-          duration: 15000, // 15 segundos de visibilidad
+          duration: 15000,
           position: 'top-right',
         }
       );

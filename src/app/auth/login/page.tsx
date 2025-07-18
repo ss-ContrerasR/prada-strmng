@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import CryptoJS from 'crypto-js';
+// import { toast } from 'sonner';
 
-// Clave secreta para encriptación
 const SECRET_KEY = process.env.NEXT_PUBLIC_CRYPTO_SECRET || 'exness2nflxndsny';
 
 export default function LoginForm() {
@@ -26,7 +26,6 @@ export default function LoginForm() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    // Cargar credenciales guardadas al montar el componente
     const savedRememberMe = Cookies.get('rememberMe') === 'true';
     
     if (savedRememberMe) {
@@ -35,7 +34,6 @@ export default function LoginForm() {
       
       if (encryptedUser && encryptedPass) {
         try {
-          // Desencriptar las credenciales
           const bytesUser = CryptoJS.AES.decrypt(encryptedUser, SECRET_KEY);
           const bytesPass = CryptoJS.AES.decrypt(encryptedPass, SECRET_KEY);
           
@@ -47,7 +45,6 @@ export default function LoginForm() {
           setRememberMe(true);
         } catch (err) {
           console.error('Error al desencriptar credenciales:', err);
-          // Limpiar credenciales inválidas
           localStorage.removeItem('rememberedUsuario');
           localStorage.removeItem('rememberedContrasena');
           Cookies.remove('rememberMe');
@@ -85,7 +82,7 @@ export default function LoginForm() {
       // Guardar en cookies
       Cookies.set('auth', JSON.stringify({ user }), {
         path: '/',
-        expires: 1, // Expira en 1 día
+        expires: 1, // 1 día
         sameSite: 'strict',
         secure: process.env.NODE_ENV === 'production',
       });
@@ -96,9 +93,11 @@ export default function LoginForm() {
       localStorage.setItem('userData', JSON.stringify(user));
       localStorage.setItem('isDueno', JSON.stringify(user.dueno));
 
-      // Guardar credenciales si se marcó "Recuérdame"
+      // Configurar tiempo de expiración
+      const expirationTime = Date.now() + 86400000; // 1 Día
+      localStorage.setItem('sessionExpiration', expirationTime.toString());
+
       if (rememberMe) {
-        // Encriptar las credenciales antes de guardar
         const encryptedUser = CryptoJS.AES.encrypt(usuario, SECRET_KEY).toString();
         const encryptedPass = CryptoJS.AES.encrypt(contrasena, SECRET_KEY).toString();
         
@@ -106,12 +105,11 @@ export default function LoginForm() {
         localStorage.setItem('rememberedContrasena', encryptedPass);
         
         Cookies.set('rememberMe', 'true', {
-          expires: 30, // Expira en 30 días
+          expires: 30, // 30 días
           secure: true,
           sameSite: 'strict',
         });
       } else {
-        // Eliminar credenciales guardadas si no se marcó "Recuérdame"
         localStorage.removeItem('rememberedUsuario');
         localStorage.removeItem('rememberedContrasena');
         Cookies.remove('rememberMe');

@@ -212,7 +212,7 @@ export const SearchCard = () => {
               Buscador
             </CardTitle>
             <CardDescription className="text-slate-600 dark:text-slate-300 text-sm mt-1">
-              Busca y elimna cuentas y usuarios asociados
+              Busca y elimina cuentas
             </CardDescription>
           </div>
 
@@ -260,7 +260,7 @@ export const SearchCard = () => {
               <div className="relative">
                 <div className="flex items-center gap-2 mb-1">
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Buscar cuentas o usuarios
+                    Buscar cuentas
                   </label>
                   {resultados.length > 0 && (
                     <span className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-1 rounded">
