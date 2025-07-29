@@ -3,14 +3,14 @@
 import {
   Card, CardHeader, CardTitle, CardContent, CardDescription,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { SearchIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, Mail, X, List, User as UserIcon, Phone, MessageSquare } from 'lucide-react';
+import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, Mail, X, List, User as UserIcon, Phone, MessageSquare, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Textarea } from '../ui/textarea';
 
 interface Dueno {
   id: number;
@@ -48,6 +48,7 @@ export const SearchCard = () => {
   const [userId, setUserId] = useState<number | null>(null);
   const [expandedCuentas, setExpandedCuentas] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState('cuentas');
+  const [deletingCuentas, setDeletingCuentas] = useState<Record<string, boolean>>({});
 
   const fetchCuentas = async () => {
     try {
@@ -137,6 +138,59 @@ export const SearchCard = () => {
     setSelectedUsuario(null);
   };
 
+  const eliminarCuentaDeUsuario = async (correo: string, usuarioId: number) => {
+    if (!userId) return toast.error('ID de usuario no encontrado');
+
+    try {
+      setDeletingCuentas(prev => ({ ...prev, [`${correo}-${usuarioId}`]: true }));
+
+      const payload = {
+        correo,
+        creador: usuarioId,
+        dueno: 0
+      };
+
+      const res = await fetch(`https://backcode.space/cuentas/eliminar/`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Error al eliminar cuenta del usuario');
+      }
+
+      toast.success('Cuenta eliminada del usuario correctamente.');
+
+      // Actualizar estado local
+      setCuentas(prev => prev.map(cuenta => {
+        if (cuenta.correo === correo) {
+          return {
+            ...cuenta,
+            usuarios: cuenta.usuarios.filter(u => u.id !== usuarioId)
+          };
+        }
+        return cuenta;
+      }));
+
+      setResultados(prev => prev.map(cuenta => {
+        if (cuenta.correo === correo) {
+          return {
+            ...cuenta,
+            usuarios: cuenta.usuarios.filter(u => u.id !== usuarioId)
+          };
+        }
+        return cuenta;
+      }));
+
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error al eliminar cuenta del usuario');
+    } finally {
+      setDeletingCuentas(prev => ({ ...prev, [`${correo}-${usuarioId}`]: false }));
+    }
+  };
+
   const eliminarSeleccionados = async () => {
     if (!userId) return toast.error('ID de usuario no encontrado');
 
@@ -212,7 +266,7 @@ export const SearchCard = () => {
               Buscador
             </CardTitle>
             <CardDescription className="text-slate-600 dark:text-slate-300 text-sm mt-1">
-              Busca y elimina cuentas
+              Busca y gestiona cuentas
             </CardDescription>
           </div>
 
@@ -271,7 +325,7 @@ export const SearchCard = () => {
 
                 <div className="relative group flex items-center">
                   <SearchIcon className="absolute left-3 h-5 w-5 text-slate-400 dark:text-slate-400 group-focus-within:text-purple-500" />
-                  <Input
+                  <Textarea
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Buscar por correo, nombre, teléfono o Telegram..."
@@ -376,22 +430,43 @@ export const SearchCard = () => {
                               {cuenta.usuarios.map((usuario, index) => (
                                 <li
                                   key={index}
-                                  className="text-sm text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/40 rounded px-2 py-1 flex items-center justify-between gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                                  onClick={() => verDetallesUsuario(usuario)}
+                                  className="text-sm text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/40 rounded px-2 py-1 flex items-center justify-between gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                                 >
-                                  <div className="flex items-center gap-2 truncate min-w-0">
+                                  <div 
+                                    className="flex items-center gap-2 truncate min-w-0 flex-1 cursor-pointer"
+                                    onClick={() => verDetallesUsuario(usuario)}
+                                  >
                                     <div className="bg-purple-100 dark:bg-purple-900/30 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0">
                                       <User className="h-3 w-3 text-purple-600 dark:text-purple-400" />
                                     </div>
                                     <span className="font-medium truncate">{usuario.usuario}</span>
                                   </div>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="text-xs h-6 px-1.5"
-                                  >
-                                    Ver
-                                  </Button>
+                                  <div className="flex gap-1">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="text-xs h-6 px-1.5"
+                                      onClick={() => verDetallesUsuario(usuario)}
+                                    >
+                                      Ver
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="destructive"
+                                      className="text-xs h-6 px-1.5"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        eliminarCuentaDeUsuario(cuenta.correo, usuario.id);
+                                      }}
+                                      disabled={deletingCuentas[`${cuenta.correo}-${usuario.id}`]}
+                                    >
+                                      {deletingCuentas[`${cuenta.correo}-${usuario.id}`] ? (
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                      ) : (
+                                        <Trash2 className="h-3 w-3" />
+                                      )}
+                                    </Button>
+                                  </div>
                                 </li>
                               ))}
                             </ul>
@@ -483,9 +558,19 @@ export const SearchCard = () => {
                               <Mail className="h-4 w-4 text-slate-500 flex-shrink-0" />
                               <span className="truncate">{cuenta.correo}</span>
                             </div>
-                            <span className="text-xs bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded whitespace-nowrap">
-                              {cuenta.usuarios.length} usuario{cuenta.usuarios.length !== 1 ? 's' : ''}
-                            </span>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              className="text-xs h-6 px-1.5"
+                              onClick={() => eliminarCuentaDeUsuario(cuenta.correo, selectedUsuario.id)}
+                              disabled={deletingCuentas[`${cuenta.correo}-${selectedUsuario.id}`]}
+                            >
+                              {deletingCuentas[`${cuenta.correo}-${selectedUsuario.id}`] ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3 w-3" />
+                              )}
+                            </Button>
                           </div>
                         ))}
                     </div>

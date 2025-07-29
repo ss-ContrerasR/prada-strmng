@@ -41,6 +41,15 @@ interface ErrorDetail {
   [key: string]: unknown;
 }
 
+interface ResultadoOtrosClientes {
+  correo: string;
+  razon: string;
+  otros_clientes: {
+    nombre_usuario: string;
+    relacion_id: number;
+  }[];
+}
+
 export const AddUserSection = () => {
   const [formData, setFormData] = useState({
     nombre: '',
@@ -277,8 +286,7 @@ export const AddUserSection = () => {
       const creadas = (data.creadas as CuentaCorreo[])?.map((c) => c.correo) || [];
       const omitidas = (data.omitidas as CuentaCorreo[])?.map((o) => o.correo) || [];
       const aduenadas = (data.aduenadas as CuentaCorreo[])?.map((a) => a.correo) || [];
-      const otros_clientes = (data.otros_clientes as CuentaCorreo[])?.map((oc) => oc.correo) || [];
-
+      const otros_clientes = (data.otros_clientes as ResultadoOtrosClientes[]) || [];
 
       toast.custom(
         t => (

@@ -1,11 +1,22 @@
 // components/AssignmentResultToast.tsx
 import { XCircle } from 'lucide-react';
 
+interface UsuarioAsociado {
+  nombre_usuario: string;
+  relacion_id: number;
+}
+
+interface ResultadoOtrosClientes {
+  correo: string;
+  razon: string;
+  otros_clientes: UsuarioAsociado[];
+}
+
 interface AssignmentResultToastProps {
   creadas: string[];
   omitidas: string[];
   aduenadas: string[];
-  otros_clientes: string[];
+  otros_clientes: ResultadoOtrosClientes[];
   onClose: () => void;
 }
 
@@ -60,20 +71,32 @@ export const AssignmentResultToast = ({
 
           {/* Cuentas en otros clientes */}
           {otros_clientes.length > 0 && (
-            <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3">
-              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/20">
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/20">
                   {otros_clientes.length}
                 </div>
-                <span className="font-medium">Asociada pero ya en otro usuario</span>
+                <span className="font-medium">Las siguientes cuentas ya estabán asociadas a otros usuarios</span>
               </div>
-              <ul className="mt-2 ml-2 space-y-1">
-                {otros_clientes.map((correo, idx) => (
-                  <li 
-                    key={idx} 
-                    className="truncate text-sm text-blue-700 dark:text-blue-300"
-                  >
-                    {correo}
+              <ul className="mt-2 ml-2 space-y-3">
+                {otros_clientes.map((item, idx) => (
+                  <li key={idx} className="text-sm">
+                    <div className="font-medium truncate text-amber-700 dark:text-amber-300">
+                      {item.correo}
+                    </div>
+                    {item.otros_clientes.length > 0 && (
+                      <div className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                        <div className="font-semibold">Usuarios asociados:</div>
+                        <ul className="ml-3 mt-1 space-y-1">
+                          {item.otros_clientes.map((usuario, uIdx) => (
+                            <li key={uIdx} className="flex items-center">
+                              <span className="inline-block w-2 h-2 rounded-full bg-amber-500 mr-2"></span>
+                              {usuario.nombre_usuario}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -87,9 +110,9 @@ export const AssignmentResultToast = ({
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-yellow-500/20">
                   {omitidas.length}
                 </div>
-                <span className="font-medium">Ya asociada con este usuario</span>
+                <span className="font-medium">La cuenta ya pertence al usuario</span>
               </div>
-              <ul className="mt-2 ml-2 space-y-1">
+              {/* <ul className="mt-2 ml-2 space-y-1">
                 {omitidas.map((correo, idx) => (
                   <li 
                     key={idx} 
@@ -98,7 +121,7 @@ export const AssignmentResultToast = ({
                     {correo}
                   </li>
                 ))}
-              </ul>
+              </ul> */}
             </div>
           )}
         </div>
