@@ -28,6 +28,7 @@ export const UserEditSection = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
   const fetchUsuarios = async () => {
@@ -42,6 +43,8 @@ export const UserEditSection = () => {
       if (!userId || typeof userId !== 'number') {
         throw new Error('ID de usuario inválido');
       }
+
+      setCurrentUserId(userId);
 
       const res = await fetch(`https://backcode.space/menu/${userId}`);
       if (!res.ok) throw new Error("Error al consultar usuarios");
@@ -331,18 +334,20 @@ export const UserEditSection = () => {
                   Cliente
                 </Button>
 
-                <Button
-                  type="button"
-                  variant={usuarioEncontrado.dueno ? "secondary" : "outline"}
-                  className={cn(
-                    "h-10 px-4 rounded-lg flex items-center gap-2",
-                    usuarioEncontrado.dueno && "bg-blue-600 hover:bg-blue-700"
-                  )}
-                  onClick={() => handleTipoUsuario('dueno')}
-                >
-                  {usuarioEncontrado.dueno && <Check className="h-4 w-4" />}
-                  Dueño
-                </Button>
+                {currentUserId === 1 && (
+                  <Button
+                    type="button"
+                    variant={usuarioEncontrado.dueno ? "secondary" : "outline"}
+                    className={cn(
+                      "h-10 px-4 rounded-lg flex items-center gap-2",
+                      usuarioEncontrado.dueno && "bg-blue-600 hover:bg-blue-700"
+                    )}
+                    onClick={() => handleTipoUsuario('dueno')}
+                  >
+                    {usuarioEncontrado.dueno && <Check className="h-4 w-4" />}
+                    Dueño
+                  </Button>
+                )}
               </div>
             </div>
 
