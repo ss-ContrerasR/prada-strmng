@@ -7,8 +7,8 @@ import { Toaster } from 'sonner';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata = {
-  title: 'Mi App',
-  description: 'Aplicación Next.js con temas claro/oscuro',
+  title: 'Exness2',
+  description: 'Exness2 Streaming',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

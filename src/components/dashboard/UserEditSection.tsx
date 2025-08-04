@@ -108,12 +108,13 @@ export const UserEditSection = () => {
     setUsuarioEncontrado({ ...usuarioEncontrado, [key]: value });
   };
 
-  const handleTipoUsuario = (tipo: 'administrator' | 'cliente') => {
+  const handleTipoUsuario = (tipo: 'administrator' | 'cliente' | 'dueno') => {
     if (!usuarioEncontrado) return;
     setUsuarioEncontrado({
       ...usuarioEncontrado,
       administrator: tipo === 'administrator',
       cliente: tipo === 'cliente',
+      dueno: tipo === 'dueno'
     });
   };
 
@@ -306,10 +307,10 @@ export const UserEditSection = () => {
               <div className="flex flex-wrap gap-3">
                 <Button
                   type="button"
-                  variant={usuarioEncontrado.administrator ? "default" : "outline"}
+                  variant={usuarioEncontrado.administrator ? "secondary" : "outline"}
                   className={cn(
                     "h-10 px-4 rounded-lg flex items-center gap-2",
-                    usuarioEncontrado.administrator && "bg-purple-600 hover:bg-purple-700"
+                    usuarioEncontrado.administrator && "bg-blue-600 hover:bg-blue-700"
                   )}
                   onClick={() => handleTipoUsuario('administrator')}
                 >
@@ -319,7 +320,7 @@ export const UserEditSection = () => {
 
                 <Button
                   type="button"
-                  variant={usuarioEncontrado.cliente ? "default" : "outline"}
+                  variant={usuarioEncontrado.cliente ? "secondary" : "outline"}
                   className={cn(
                     "h-10 px-4 rounded-lg flex items-center gap-2",
                     usuarioEncontrado.cliente && "bg-blue-600 hover:bg-blue-700"
@@ -328,6 +329,19 @@ export const UserEditSection = () => {
                 >
                   {usuarioEncontrado.cliente && <Check className="h-4 w-4" />}
                   Cliente
+                </Button>
+
+                <Button
+                  type="button"
+                  variant={usuarioEncontrado.dueno ? "secondary" : "outline"}
+                  className={cn(
+                    "h-10 px-4 rounded-lg flex items-center gap-2",
+                    usuarioEncontrado.dueno && "bg-blue-600 hover:bg-blue-700"
+                  )}
+                  onClick={() => handleTipoUsuario('dueno')}
+                >
+                  {usuarioEncontrado.dueno && <Check className="h-4 w-4" />}
+                  Dueño
                 </Button>
               </div>
             </div>
