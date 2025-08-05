@@ -350,6 +350,9 @@ export const AddUserSection = () => {
                 <SelectContent>
                   <SelectItem value="cliente">Cliente</SelectItem>
                   <SelectItem value="administrador">Administrador</SelectItem>
+                  {authUserId === 1 && (
+                    <SelectItem value="dueno">Dueño</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
