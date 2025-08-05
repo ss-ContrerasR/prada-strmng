@@ -18,7 +18,10 @@ interface Usuario {
   administrator: boolean;
   dueno: boolean;
   cliente: boolean;
+  token_telegram?: string;
+  credentials?: string;
 }
+
 
 export const UserEditSection = () => {
   const [search, setSearch] = useState('');
@@ -136,9 +139,13 @@ export const UserEditSection = () => {
           id_telegram: usuarioEncontrado.id_telegram,
           administrator: usuarioEncontrado.administrator,
           dueno: usuarioEncontrado.dueno,
-          cliente: usuarioEncontrado.cliente
+          cliente: usuarioEncontrado.cliente,
+          ...(currentUserId === 1 && {
+            token_telegram: usuarioEncontrado.token_telegram,
+            credentials: usuarioEncontrado.credentials,
+          }),
         }),
-      });
+      })
       if (!res.ok) throw new Error('Error al guardar en el servidor');
       toast.success(`Cambios guardados para "${usuarioEncontrado.usuario}".`);
       await fetchUsuarios();
@@ -351,6 +358,36 @@ export const UserEditSection = () => {
               </div>
             </div>
 
+            {currentUserId === 1 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Token de Telegram
+                  </label>
+                  <Input
+                    value={usuarioEncontrado?.token_telegram ?? ''}
+                    onChange={(e) => handleChange('token_telegram', e.target.value)}
+                    className="h-11"
+                    placeholder="Token del bot de Telegram"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <Lock className="h-4 w-4" />
+                    Credentials
+                  </label>
+                  <Input
+                    value={usuarioEncontrado?.credentials ?? ''}
+                    onChange={(e) => handleChange('credentials', e.target.value)}
+                    className="h-11"
+                    placeholder="Credenciales del sistema"
+                  />
+                </div>
+              </div>
+            )}
+
             <Button
               onClick={handleSave}
               disabled={saving}
@@ -365,6 +402,7 @@ export const UserEditSection = () => {
               )}
             </Button>
           </div>
+
         ) : (
           <div className="flex flex-col items-center justify-center py-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-800/50">
             <User className="h-10 w-10 text-slate-400 mb-3" />
