@@ -52,9 +52,7 @@ export const SearchCard = () => {
   const [resultados, setResultados] = useState<UsuarioResultado[]>([]);
   const [expandedUsuarios, setExpandedUsuarios] = useState<number[]>([]);
   const [selectedUsuario, setSelectedUsuario] = useState<Dueno | null>(null);
-  const [loading, setLoading] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [userId, setUserId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState('usuarios');
   const [deletingCuentas, setDeletingCuentas] = useState<Record<string, boolean>>({});
   const [confirmacionEliminar, setConfirmacionEliminar] = useState<{
@@ -72,7 +70,6 @@ export const SearchCard = () => {
       const userData = JSON.parse(rawUserData);
       const id = userData?.id;
       if (!id || typeof id !== 'number') throw new Error('ID inválido');
-      setUserId(id);
 
       const res = await fetch(`https://backcode.space/menu/${id}`);
       if (!res.ok) throw new Error('Error al obtener cuentas');
@@ -206,9 +203,9 @@ export const SearchCard = () => {
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <CardTitle className="flex items-center gap-2 text-black dark:text-purple-400 mb-2">
+              <CardTitle className="flex items-center gap-2 mb-2">
                 <SearchIcon className="h-5 w-5 text-purple-500" /> 
-                <div className='text-xl font-bold text-slate-800 dark:text-white'>
+                <div className='text-xl font-bold text-black dark:text-white'>
                   Buscador
                 </div>        
               </CardTitle>
@@ -245,7 +242,7 @@ export const SearchCard = () => {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Introduce uno o varios correos..."
-                    className="pl-10 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md resize-none max-h-32 overflow-y-auto"
+                    className="pl-10 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md resize-none max-h-32 min-h-[60px] overflow-y-auto"
                     onKeyDown={(e) => e.key === 'Enter' && handleBuscar()}
                   />
                   {search && <X className="absolute right-3 h-4 w-4 cursor-pointer text-slate-400" onClick={clearSearch} />}
