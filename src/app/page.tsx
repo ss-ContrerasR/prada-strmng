@@ -62,7 +62,7 @@ export default function PricingPage() {
               viewport={{ once: true }}
               className="mt-6 text-lg sm:text-xl text-gray-700 dark:text-gray-400 max-w-2xl mx-auto"
             >
-              Así lucirá tu espacio de usuario cuando adquieras nuestro panel para administrar cuentas.
+              Así lucirá tu espacio de usuario cuando adquieras nuestro panel para administrar cuentas
             </motion.p>
           </div>
 
