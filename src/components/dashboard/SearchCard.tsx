@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { SearchIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, X, List, Trash2 } from 'lucide-react';
+import { Loader2, RefreshCw, ChevronDown, ChevronUp, User, X, List, Trash2, CheckSquare, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import {
@@ -46,6 +46,11 @@ interface UsuarioResultado {
   correos: string[];
 }
 
+interface ItemSeleccionado {
+  correo: string;
+  usuarioId: number;
+}
+
 export const SearchCard = () => {
   const [search, setSearch] = useState('');
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
@@ -55,10 +60,12 @@ export const SearchCard = () => {
   const [reloading, setReloading] = useState(false);
   const [activeTab, setActiveTab] = useState('usuarios');
   const [deletingCuentas, setDeletingCuentas] = useState<Record<string, boolean>>({});
+  const [seleccionados, setSeleccionados] = useState<ItemSeleccionado[]>([]);
   const [confirmacionEliminar, setConfirmacionEliminar] = useState<{
     open: boolean;
     correo?: string;
     usuarioId?: number;
+    multiple?: boolean;
   }>({ open: false });
 
   const fetchCuentas = async () => {
@@ -106,6 +113,7 @@ export const SearchCard = () => {
   const handleBuscar = () => {
     if (!search.trim()) {
       setResultados([]);
+      setSeleccionados([]);
       return;
     }
 
@@ -126,21 +134,87 @@ export const SearchCard = () => {
       }
     });
 
-    setResultados(Array.from(usuariosMap.values()));
+    const nuevosResultados = Array.from(usuariosMap.values());
+    setResultados(nuevosResultados);
+    // Limpiar selecciones cuando se realiza una nueva búsqueda
+    setSeleccionados([]);
   };
 
   const clearSearch = () => {
     setSearch('');
     setResultados([]);
     setSelectedUsuario(null);
+    setSeleccionados([]);
+  };
+
+  // Función para seleccionar/deseleccionar un item individual
+  const toggleSeleccionarItem = (correo: string, usuarioId: number) => {
+    setSeleccionados(prev => {
+      const existe = prev.find(item => item.correo === correo && item.usuarioId === usuarioId);
+      if (existe) {
+        return prev.filter(item => !(item.correo === correo && item.usuarioId === usuarioId));
+      } else {
+        return [...prev, { correo, usuarioId }];
+      }
+    });
+  };
+
+  // Función para seleccionar todos los items visibles
+  const seleccionarTodos = () => {
+    const todosLosItems: ItemSeleccionado[] = [];
+
+    resultados.forEach(({ usuario, correos }) => {
+      correos.forEach(correo => {
+        todosLosItems.push({ correo, usuarioId: usuario.id });
+      });
+    });
+
+    setSeleccionados(todosLosItems);
+  };
+
+  // Función para deseleccionar todos
+  const deseleccionarTodos = () => {
+    setSeleccionados([]);
+  };
+
+  // Verificar si un item está seleccionado
+  const estaSeleccionado = (correo: string, usuarioId: number): boolean => {
+    return seleccionados.some(item => item.correo === correo && item.usuarioId === usuarioId);
+  };
+
+  // Verificar si todos los items están seleccionados
+  const todosSeleccionados = (): boolean => {
+    if (resultados.length === 0) return false;
+
+    const totalItems = resultados.reduce((total, { correos }) => total + correos.length, 0);
+    return seleccionados.length === totalItems && totalItems > 0;
   };
 
   const solicitarConfirmacionEliminar = (correo: string, usuarioId: number) => {
-    setConfirmacionEliminar({ open: true, correo, usuarioId });
+    setConfirmacionEliminar({ open: true, correo, usuarioId, multiple: false });
+  };
+
+  const solicitarConfirmacionEliminarMultiples = () => {
+    if (seleccionados.length === 0) {
+      toast.error('No hay elementos seleccionados para eliminar');
+      return;
+    }
+    setConfirmacionEliminar({ open: true, multiple: true });
   };
 
   const confirmarEliminacion = async () => {
+    if (confirmacionEliminar.multiple) {
+      // Eliminación múltiple
+      await eliminarMultiplesCuentas();
+    } else {
+      // Eliminación individual
+      await eliminarCuentaIndividual();
+    }
+  };
+
+  const eliminarCuentaIndividual = async () => {
     if (!confirmacionEliminar.correo || !confirmacionEliminar.usuarioId) return;
+
     try {
       setDeletingCuentas(prev => ({ ...prev, [`${confirmacionEliminar.correo}-${confirmacionEliminar.usuarioId}`]: true }));
       setConfirmacionEliminar({ open: false });
@@ -164,6 +238,7 @@ export const SearchCard = () => {
 
       toast.success('Cuenta eliminada del usuario correctamente.');
 
+      // Actualizar estado local
       setCuentas(prev =>
         prev.map(cuenta =>
           cuenta.correo === confirmacionEliminar.correo
@@ -180,10 +255,73 @@ export const SearchCard = () => {
         ).filter(r => r.correos.length > 0)
       );
 
+      // Remover de seleccionados si estaba seleccionado
+      setSeleccionados(prev =>
+        prev.filter(item => !(item.correo === confirmacionEliminar.correo && item.usuarioId === confirmacionEliminar.usuarioId))
+      );
+
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Error al eliminar cuenta del usuario');
     } finally {
       setDeletingCuentas(prev => ({ ...prev, [`${confirmacionEliminar.correo}-${confirmacionEliminar.usuarioId}`]: false }));
+    }
+  };
+
+  const eliminarMultiplesCuentas = async () => {
+    try {
+      setConfirmacionEliminar({ open: false });
+
+      // Deshabilitar todos los items que se van a eliminar
+      const deletingState: Record<string, boolean> = {};
+      seleccionados.forEach(item => {
+        deletingState[`${item.correo}-${item.usuarioId}`] = true;
+      });
+      setDeletingCuentas(prev => ({ ...prev, ...deletingState }));
+
+      // Eliminar cada cuenta individualmente
+      const promises = seleccionados.map(async (item) => {
+        const payload = {
+          correo: item.correo,
+          creador: item.usuarioId,
+          dueno: 0
+        };
+
+        const res = await fetch(`https://backcode.space/cuentas/eliminar/`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json();
+          throw new Error(`Error al eliminar ${item.correo}: ${errorData.detail || 'Error desconocido'}`);
+        }
+
+        return item;
+      });
+
+      const resultados = await Promise.allSettled(promises);
+
+      const exitosos = resultados.filter(r => r.status === 'fulfilled').length;
+      const fallidos = resultados.filter(r => r.status === 'rejected').length;
+
+      if (fallidos > 0) {
+        toast.error(`${exitosos} cuentas eliminadas, ${fallidos} fallaron`);
+      } else {
+        toast.success(`${exitosos} cuentas eliminadas correctamente`);
+      }
+
+      // Recargar datos para reflejar cambios
+      await fetchCuentas();
+
+      // Limpiar selecciones
+      setSeleccionados([]);
+
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error al eliminar cuentas');
+    } finally {
+      // Limpiar estados de eliminación
+      setDeletingCuentas({});
     }
   };
 
@@ -204,10 +342,10 @@ export const SearchCard = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2 mb-2">
-                <SearchIcon className="h-5 w-5 text-purple-500" /> 
+                <SearchIcon className="h-5 w-5 text-purple-500" />
                 <div className='text-xl font-bold text-black dark:text-white'>
                   Buscador
-                </div>        
+                </div>
               </CardTitle>
               <CardDescription className="text-slate-600 dark:text-slate-300">
                 Busca personas por sus correos
@@ -252,6 +390,44 @@ export const SearchCard = () => {
                 </Button>
               </div>
 
+              {/* Controles de selección múltiple */}
+              {resultados.length > 0 && (
+                <div className="flex flex-wrap justify-between items-center gap-3 mt-4 p-4 bg-slate-100 dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      variant="outline"
+                      size="default"
+                      onClick={todosSeleccionados() ? deseleccionarTodos : seleccionarTodos}
+                      className="flex items-center gap-2 min-w-[180px]"
+                    >
+                      {todosSeleccionados() ? (
+                        <CheckSquare className="h-5 w-5" />
+                      ) : (
+                        <Square className="h-5 w-5" />
+                      )}
+                      {todosSeleccionados() ? 'Deseleccionar todos' : 'Seleccionar todos'}
+                    </Button>
+
+                    <span className="text-base text-slate-700 dark:text-slate-300 font-medium">
+                      {seleccionados.length} seleccionados
+                    </span>
+                  </div>
+
+                  {seleccionados.length > 0 && (
+                    <Button
+                      variant="destructive"
+                      size="default"
+                      onClick={solicitarConfirmacionEliminarMultiples}
+                      className="flex items-center gap-2 min-w-[140px]"
+                    >
+                      <Trash2 className="h-5 w-5" />
+                      Eliminar ({seleccionados.length})
+                    </Button>
+                  )}
+                </div>
+
+              )}
+
               {resultados.length > 0 ? (
                 <div className="flex-1 overflow-y-auto mt-3 space-y-3 pr-1">
                   {resultados.map(({ usuario, correos }) => {
@@ -275,8 +451,22 @@ export const SearchCard = () => {
                         {isExpanded && (
                           <div className="p-2 border-t space-y-1">
                             {correos.map((correo, i) => (
-                              <div key={i} className="flex justify-between bg-white dark:bg-slate-700 rounded px-3 py-2">
-                                <span className="break-all">{correo}</span>
+                              <div key={i} className="flex items-center justify-between bg-white dark:bg-slate-700 rounded px-3 py-2">
+                                <div className="flex items-center gap-2 flex-1">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleSeleccionarItem(correo, usuario.id);
+                                    }}
+                                    className="flex items-center justify-center w-4 h-4 border border-slate-300 rounded"
+                                  >
+                                    {estaSeleccionado(correo, usuario.id) && (
+                                      <div className="w-2 h-2 bg-purple-600 rounded-sm" />
+                                    )}
+                                  </button>
+                                  <span className="break-all">{correo}</span>
+                                </div>
                                 <Button
                                   size="sm"
                                   variant="destructive"
@@ -343,9 +533,14 @@ export const SearchCard = () => {
       <AlertDialog open={confirmacionEliminar.open} onOpenChange={(open) => setConfirmacionEliminar(prev => ({ ...prev, open }))}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {confirmacionEliminar.multiple ? '¿Eliminar cuentas seleccionadas?' : '¿Estás seguro?'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará la cuenta {confirmacionEliminar.correo} del usuario.
+              {confirmacionEliminar.multiple
+                ? `Se eliminarán ${seleccionados.length} cuentas. Esta acción no se puede deshacer.`
+                : `Se eliminará la cuenta ${confirmacionEliminar.correo} del usuario.`
+              }
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
